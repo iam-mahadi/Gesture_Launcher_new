@@ -8,28 +8,38 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
-import android.provider.Settings;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.util.DisplayMetrics;
+import android.util.Log;
+import android.util.TypedValue;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.view.WindowMetrics;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.EditText;
 import android.widget.Toast;
-import com.example.R;
+
+import androidx.core.content.ContextCompat;
 
 public class NavbarAccessibilityService extends AccessibilityService {
 
-    public static boolean isRunning = false;
+    public static volatile boolean isRunning = false;
 
-    private static final String PREFS_NAME = "GestureLauncherPrefs";
-    private static final String ACTION_CONFIG_CHANGED = "com.mahadi.gesturelauncher.CONFIG_CHANGED";
+    private static final String TAG = "NavbarAccessibility";
+    private static final String PREFS_NAME = PrefsKeys.PREFS_NAME;
+    private static final String ACTION_CONFIG_CHANGED = PrefsKeys.ACTION_CONFIG_CHANGED;
+    private static final int QUICK_NOTES_HEIGHT_DP = 360;
+    private static final int QUICK_NOTES_BUBBLE_DP = 56;
+    private static final int QUICK_NOTES_BUBBLE_MARGIN_X_DP = 16;
 
     private SharedPreferences sharedPreferences;
 
@@ -170,15 +180,38 @@ public class NavbarAccessibilityService extends AccessibilityService {
         }
     };
 
+    private boolean isConfigReceiverRegistered = false;
+
     private final BroadcastReceiver configReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (ACTION_CONFIG_CHANGED.equals(intent.getAction())) {
+            if (intent != null && ACTION_CONFIG_CHANGED.equals(intent.getAction())) {
                 loadConfiguration();
                 updateOverlayViews();
             }
         }
     };
+
+    private void registerConfigReceiver() {
+        if (isConfigReceiverRegistered) return;
+        try {
+            IntentFilter filter = new IntentFilter(ACTION_CONFIG_CHANGED);
+            ContextCompat.registerReceiver(this, configReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
+            isConfigReceiverRegistered = true;
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to register config receiver", e);
+        }
+    }
+
+    private void unregisterConfigReceiver() {
+        if (!isConfigReceiverRegistered) return;
+        try {
+            unregisterReceiver(configReceiver);
+        } catch (Exception ignored) {
+        } finally {
+            isConfigReceiverRegistered = false;
+        }
+    }
 
     @Override
     public void onCreate() {
@@ -187,12 +220,7 @@ public class NavbarAccessibilityService extends AccessibilityService {
         sharedPreferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
         loadConfiguration();
 
-        IntentFilter filter = new IntentFilter(ACTION_CONFIG_CHANGED);
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            registerReceiver(configReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            registerReceiver(configReceiver, filter);
-        }
+        registerConfigReceiver();
 
         // Schedule keep-alive alarm
         KeepAliveReceiver.scheduleKeepAlive(this);
@@ -202,6 +230,7 @@ public class NavbarAccessibilityService extends AccessibilityService {
     public int onStartCommand(Intent intent, int flags, int startId) {
         // Keep service alive and re-schedule keep-alive
         isRunning = true;
+        registerConfigReceiver();
         KeepAliveReceiver.scheduleKeepAlive(this);
         return START_STICKY;
     }
@@ -210,19 +239,20 @@ public class NavbarAccessibilityService extends AccessibilityService {
     protected void onServiceConnected() {
         super.onServiceConnected();
         isRunning = true;
+        registerConfigReceiver();
 
         try {
             AccessibilityServiceInfo info = getServiceInfo();
             if (info == null) {
                 info = new AccessibilityServiceInfo();
             }
-            info.eventTypes |= AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED | AccessibilityEvent.TYPE_WINDOWS_CHANGED;
+            info.eventTypes = AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED | AccessibilityEvent.TYPE_WINDOWS_CHANGED;
             info.feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC;
+            info.notificationTimeout = 100L;
             info.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
-            info.flags |= AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS;
             setServiceInfo(info);
         } catch (Exception e) {
-            e.printStackTrace();
+            Log.e(TAG, "Failed to update AccessibilityServiceInfo", e);
         }
 
         updateScreenDimensions();
@@ -241,106 +271,125 @@ public class NavbarAccessibilityService extends AccessibilityService {
         }
         if (windowManager != null) {
             try {
-                DisplayMetrics realMetrics = new DisplayMetrics();
-                windowManager.getDefaultDisplay().getRealMetrics(realMetrics);
-                if (realMetrics.widthPixels > 0 && realMetrics.heightPixels > 0) {
-                    screenWidth = realMetrics.widthPixels;
-                    screenHeight = realMetrics.heightPixels;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    WindowMetrics windowMetrics = windowManager.getCurrentWindowMetrics();
+                    Rect bounds = windowMetrics.getBounds();
+                    if (bounds.width() > 0 && bounds.height() > 0) {
+                        screenWidth = bounds.width();
+                        screenHeight = bounds.height();
+                        return;
+                    }
                 }
-            } catch (Exception ignored) {}
+                updateLegacyRealMetrics(windowManager);
+            } catch (Exception e) {
+                Log.w(TAG, "Unable to query window dimensions", e);
+            }
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void updateLegacyRealMetrics(WindowManager wm) {
+        DisplayMetrics realMetrics = new DisplayMetrics();
+        android.view.Display display = wm.getDefaultDisplay();
+        if (display != null) {
+            display.getRealMetrics(realMetrics);
+            if (realMetrics.widthPixels > 0 && realMetrics.heightPixels > 0) {
+                screenWidth = realMetrics.widthPixels;
+                screenHeight = realMetrics.heightPixels;
+            }
         }
     }
 
     private void loadConfiguration() {
         if (sharedPreferences != null) {
-            boolean masterEnabled = sharedPreferences.getBoolean("master_enabled", true);
-            bottomEnabled = masterEnabled && sharedPreferences.getBoolean("bottom_enabled", true);
-            topEnabled = masterEnabled && sharedPreferences.getBoolean("top_enabled", true);
-            leftEnabled = masterEnabled && sharedPreferences.getBoolean(MainActivity.KEY_LEFT_ENABLED, false);
-            rightEnabled = masterEnabled && sharedPreferences.getBoolean(MainActivity.KEY_RIGHT_ENABLED, false);
+            boolean masterEnabled = sharedPreferences.getBoolean(PrefsKeys.KEY_MASTER_ENABLED, true);
+            bottomEnabled = masterEnabled && sharedPreferences.getBoolean(PrefsKeys.KEY_BOTTOM_ENABLED, true);
+            topEnabled = masterEnabled && sharedPreferences.getBoolean(PrefsKeys.KEY_TOP_ENABLED, true);
+            leftEnabled = masterEnabled && sharedPreferences.getBoolean(PrefsKeys.KEY_LEFT_ENABLED, false);
+            rightEnabled = masterEnabled && sharedPreferences.getBoolean(PrefsKeys.KEY_RIGHT_ENABLED, false);
 
-            bottomThresholdTop = sharedPreferences.getInt("bottom_threshold_top", 20);
-            bottomThresholdLeft = sharedPreferences.getInt("bottom_threshold_left", 0);
-            bottomThresholdRight = sharedPreferences.getInt("bottom_threshold_right", 0);
+            bottomThresholdTop = sharedPreferences.getInt(PrefsKeys.KEY_BOTTOM_THRESHOLD_TOP, 20);
+            bottomThresholdLeft = sharedPreferences.getInt(PrefsKeys.KEY_BOTTOM_THRESHOLD_LEFT, 0);
+            bottomThresholdRight = sharedPreferences.getInt(PrefsKeys.KEY_BOTTOM_THRESHOLD_RIGHT, 0);
 
-            topThresholdHeight = sharedPreferences.getInt("top_threshold_height", 20);
-            topThresholdLeft = sharedPreferences.getInt("top_threshold_left", 0);
-            topThresholdRight = sharedPreferences.getInt("top_threshold_right", 0);
+            topThresholdHeight = sharedPreferences.getInt(PrefsKeys.KEY_TOP_THRESHOLD_HEIGHT, 20);
+            topThresholdLeft = sharedPreferences.getInt(PrefsKeys.KEY_TOP_THRESHOLD_LEFT, 0);
+            topThresholdRight = sharedPreferences.getInt(PrefsKeys.KEY_TOP_THRESHOLD_RIGHT, 0);
 
-            leftEdgeWidth = sharedPreferences.getInt(MainActivity.KEY_LEFT_WIDTH, 20);
-            leftEdgeVerticalOffset = sharedPreferences.getInt(MainActivity.KEY_LEFT_VERTICAL_OFFSET, 0);
-            leftEdgeTopInset = sharedPreferences.getInt(MainActivity.KEY_LEFT_TOP_INSET, 15);
-            leftEdgeBottomInset = sharedPreferences.getInt(MainActivity.KEY_LEFT_BOTTOM_INSET, 15);
+            leftEdgeWidth = sharedPreferences.getInt(PrefsKeys.KEY_LEFT_WIDTH, 20);
+            leftEdgeVerticalOffset = sharedPreferences.getInt(PrefsKeys.KEY_LEFT_VERTICAL_OFFSET, 0);
+            leftEdgeTopInset = sharedPreferences.getInt(PrefsKeys.KEY_LEFT_TOP_INSET, 15);
+            leftEdgeBottomInset = sharedPreferences.getInt(PrefsKeys.KEY_LEFT_BOTTOM_INSET, 15);
 
-            rightEdgeWidth = sharedPreferences.getInt(MainActivity.KEY_RIGHT_WIDTH, 20);
-            rightEdgeVerticalOffset = sharedPreferences.getInt(MainActivity.KEY_RIGHT_VERTICAL_OFFSET, 0);
-            rightEdgeTopInset = sharedPreferences.getInt(MainActivity.KEY_RIGHT_TOP_INSET, 15);
-            rightEdgeBottomInset = sharedPreferences.getInt(MainActivity.KEY_RIGHT_BOTTOM_INSET, 15);
+            rightEdgeWidth = sharedPreferences.getInt(PrefsKeys.KEY_RIGHT_WIDTH, 20);
+            rightEdgeVerticalOffset = sharedPreferences.getInt(PrefsKeys.KEY_RIGHT_VERTICAL_OFFSET, 0);
+            rightEdgeTopInset = sharedPreferences.getInt(PrefsKeys.KEY_RIGHT_TOP_INSET, 15);
+            rightEdgeBottomInset = sharedPreferences.getInt(PrefsKeys.KEY_RIGHT_BOTTOM_INSET, 15);
 
             // Separate bottom delays load
-            bottomDelaySingleTap = sharedPreferences.getInt("bottom_delay_single_tap", 250);
-            bottomDelayDoubleTapWindow = sharedPreferences.getInt("bottom_delay_double_tap_window", 300);
-            bottomDelayLongPress = sharedPreferences.getInt("bottom_delay_long_press", 500);
+            bottomDelaySingleTap = sharedPreferences.getInt(PrefsKeys.KEY_BOTTOM_DELAY_SINGLE_TAP, 250);
+            bottomDelayDoubleTapWindow = sharedPreferences.getInt(PrefsKeys.KEY_BOTTOM_DELAY_DOUBLE_TAP_WINDOW, 300);
+            bottomDelayLongPress = sharedPreferences.getInt(PrefsKeys.KEY_BOTTOM_DELAY_LONG_PRESS, 500);
 
             // Separate top delays load
-            topDelaySingleTap = sharedPreferences.getInt("top_delay_single_tap", 250);
-            topDelayDoubleTapWindow = sharedPreferences.getInt("top_delay_double_tap_window", 300);
-            topDelayLongPress = sharedPreferences.getInt("top_delay_long_press", 500);
+            topDelaySingleTap = sharedPreferences.getInt(PrefsKeys.KEY_TOP_DELAY_SINGLE_TAP, 250);
+            topDelayDoubleTapWindow = sharedPreferences.getInt(PrefsKeys.KEY_TOP_DELAY_DOUBLE_TAP_WINDOW, 300);
+            topDelayLongPress = sharedPreferences.getInt(PrefsKeys.KEY_TOP_DELAY_LONG_PRESS, 500);
 
             // Separate left edge delays load
-            leftDelaySingleTap = sharedPreferences.getInt(MainActivity.KEY_LEFT_DELAY_SINGLE_TAP, 250);
-            leftDelayDoubleTapWindow = sharedPreferences.getInt(MainActivity.KEY_LEFT_DELAY_DOUBLE_TAP_WINDOW, 300);
-            leftDelayLongPress = sharedPreferences.getInt(MainActivity.KEY_LEFT_DELAY_LONG_PRESS, 500);
+            leftDelaySingleTap = sharedPreferences.getInt(PrefsKeys.KEY_LEFT_DELAY_SINGLE_TAP, 250);
+            leftDelayDoubleTapWindow = sharedPreferences.getInt(PrefsKeys.KEY_LEFT_DELAY_DOUBLE_TAP_WINDOW, 300);
+            leftDelayLongPress = sharedPreferences.getInt(PrefsKeys.KEY_LEFT_DELAY_LONG_PRESS, 500);
 
             // Separate right edge delays load
-            rightDelaySingleTap = sharedPreferences.getInt(MainActivity.KEY_RIGHT_DELAY_SINGLE_TAP, 250);
-            rightDelayDoubleTapWindow = sharedPreferences.getInt(MainActivity.KEY_RIGHT_DELAY_DOUBLE_TAP_WINDOW, 300);
-            rightDelayLongPress = sharedPreferences.getInt(MainActivity.KEY_RIGHT_DELAY_LONG_PRESS, 500);
+            rightDelaySingleTap = sharedPreferences.getInt(PrefsKeys.KEY_RIGHT_DELAY_SINGLE_TAP, 250);
+            rightDelayDoubleTapWindow = sharedPreferences.getInt(PrefsKeys.KEY_RIGHT_DELAY_DOUBLE_TAP_WINDOW, 300);
+            rightDelayLongPress = sharedPreferences.getInt(PrefsKeys.KEY_RIGHT_DELAY_LONG_PRESS, 500);
 
-            bottomActionSingleTap = sharedPreferences.getString("bottom_action_single_tap", "none_disabled");
-            bottomActionDoubleTap = sharedPreferences.getString("bottom_action_double_tap", "screenshot");
-            bottomActionLongPress = sharedPreferences.getString("bottom_action_long_press", "launch_app");
-            bottomActionSwipeLeft = sharedPreferences.getString("bottom_action_swipe_left", "volume_down");
-            bottomActionSwipeRight = sharedPreferences.getString("bottom_action_swipe_right", "volume_up");
+            bottomActionSingleTap = sharedPreferences.getString(PrefsKeys.KEY_BOTTOM_ACTION_SINGLE_TAP, "none_disabled");
+            bottomActionDoubleTap = sharedPreferences.getString(PrefsKeys.KEY_BOTTOM_ACTION_DOUBLE_TAP, "screenshot");
+            bottomActionLongPress = sharedPreferences.getString(PrefsKeys.KEY_BOTTOM_ACTION_LONG_PRESS, "launch_app");
+            bottomActionSwipeLeft = sharedPreferences.getString(PrefsKeys.KEY_BOTTOM_ACTION_SWIPE_LEFT, "volume_down");
+            bottomActionSwipeRight = sharedPreferences.getString(PrefsKeys.KEY_BOTTOM_ACTION_SWIPE_RIGHT, "volume_up");
 
-            topActionSingleTap = sharedPreferences.getString("top_action_single_tap", "none_disabled");
-            topActionDoubleTap = sharedPreferences.getString("top_action_double_tap", "notifications");
-            topActionLongPress = sharedPreferences.getString("top_action_long_press", "none_disabled");
-            topActionSwipeLeft = sharedPreferences.getString("top_action_swipe_left", "brightness_down");
-            topActionSwipeRight = sharedPreferences.getString("top_action_swipe_right", "brightness_up");
+            topActionSingleTap = sharedPreferences.getString(PrefsKeys.KEY_TOP_ACTION_SINGLE_TAP, "none_disabled");
+            topActionDoubleTap = sharedPreferences.getString(PrefsKeys.KEY_TOP_ACTION_DOUBLE_TAP, "notifications");
+            topActionLongPress = sharedPreferences.getString(PrefsKeys.KEY_TOP_ACTION_LONG_PRESS, "none_disabled");
+            topActionSwipeLeft = sharedPreferences.getString(PrefsKeys.KEY_TOP_ACTION_SWIPE_LEFT, "brightness_down");
+            topActionSwipeRight = sharedPreferences.getString(PrefsKeys.KEY_TOP_ACTION_SWIPE_RIGHT, "brightness_up");
 
-            leftActionSingleTap = sharedPreferences.getString(MainActivity.KEY_LEFT_ACTION_SINGLE_TAP, "none_disabled");
-            leftActionDoubleTap = sharedPreferences.getString(MainActivity.KEY_LEFT_ACTION_DOUBLE_TAP, "none_disabled");
-            leftActionLongPress = sharedPreferences.getString(MainActivity.KEY_LEFT_ACTION_LONG_PRESS, "none_disabled");
-            leftActionSwipeLeft = sharedPreferences.getString(MainActivity.KEY_LEFT_ACTION_SWIPE_LEFT, "none_disabled");
-            leftActionSwipeRight = sharedPreferences.getString(MainActivity.KEY_LEFT_ACTION_SWIPE_RIGHT, "none_disabled");
-            leftActionSwipeUp = sharedPreferences.getString(MainActivity.KEY_LEFT_ACTION_SWIPE_UP, "none_disabled");
-            leftActionSwipeDown = sharedPreferences.getString(MainActivity.KEY_LEFT_ACTION_SWIPE_DOWN, "none_disabled");
+            leftActionSingleTap = sharedPreferences.getString(PrefsKeys.KEY_LEFT_ACTION_SINGLE_TAP, "none_disabled");
+            leftActionDoubleTap = sharedPreferences.getString(PrefsKeys.KEY_LEFT_ACTION_DOUBLE_TAP, "none_disabled");
+            leftActionLongPress = sharedPreferences.getString(PrefsKeys.KEY_LEFT_ACTION_LONG_PRESS, "none_disabled");
+            leftActionSwipeLeft = sharedPreferences.getString(PrefsKeys.KEY_LEFT_ACTION_SWIPE_LEFT, "none_disabled");
+            leftActionSwipeRight = sharedPreferences.getString(PrefsKeys.KEY_LEFT_ACTION_SWIPE_RIGHT, "none_disabled");
+            leftActionSwipeUp = sharedPreferences.getString(PrefsKeys.KEY_LEFT_ACTION_SWIPE_UP, "none_disabled");
+            leftActionSwipeDown = sharedPreferences.getString(PrefsKeys.KEY_LEFT_ACTION_SWIPE_DOWN, "none_disabled");
 
-            rightActionSingleTap = sharedPreferences.getString(MainActivity.KEY_RIGHT_ACTION_SINGLE_TAP, "none_disabled");
-            rightActionDoubleTap = sharedPreferences.getString(MainActivity.KEY_RIGHT_ACTION_DOUBLE_TAP, "none_disabled");
-            rightActionLongPress = sharedPreferences.getString(MainActivity.KEY_RIGHT_ACTION_LONG_PRESS, "none_disabled");
-            rightActionSwipeLeft = sharedPreferences.getString(MainActivity.KEY_RIGHT_ACTION_SWIPE_LEFT, "none_disabled");
-            rightActionSwipeRight = sharedPreferences.getString(MainActivity.KEY_RIGHT_ACTION_SWIPE_RIGHT, "none_disabled");
-            rightActionSwipeUp = sharedPreferences.getString(MainActivity.KEY_RIGHT_ACTION_SWIPE_UP, "none_disabled");
-            rightActionSwipeDown = sharedPreferences.getString(MainActivity.KEY_RIGHT_ACTION_SWIPE_DOWN, "none_disabled");
+            rightActionSingleTap = sharedPreferences.getString(PrefsKeys.KEY_RIGHT_ACTION_SINGLE_TAP, "none_disabled");
+            rightActionDoubleTap = sharedPreferences.getString(PrefsKeys.KEY_RIGHT_ACTION_DOUBLE_TAP, "none_disabled");
+            rightActionLongPress = sharedPreferences.getString(PrefsKeys.KEY_RIGHT_ACTION_LONG_PRESS, "none_disabled");
+            rightActionSwipeLeft = sharedPreferences.getString(PrefsKeys.KEY_RIGHT_ACTION_SWIPE_LEFT, "none_disabled");
+            rightActionSwipeRight = sharedPreferences.getString(PrefsKeys.KEY_RIGHT_ACTION_SWIPE_RIGHT, "none_disabled");
+            rightActionSwipeUp = sharedPreferences.getString(PrefsKeys.KEY_RIGHT_ACTION_SWIPE_UP, "none_disabled");
+            rightActionSwipeDown = sharedPreferences.getString(PrefsKeys.KEY_RIGHT_ACTION_SWIPE_DOWN, "none_disabled");
 
             String fallback = "com.android.chrome";
-            bottomPackageSingleTap = sharedPreferences.getString("bottom_package_single_tap", fallback);
-            bottomPackageDoubleTap = sharedPreferences.getString("bottom_package_double_tap", fallback);
-            bottomPackageLongPress = sharedPreferences.getString("bottom_package_long_press", fallback);
+            bottomPackageSingleTap = sharedPreferences.getString(PrefsKeys.KEY_BOTTOM_PACKAGE_SINGLE_TAP, fallback);
+            bottomPackageDoubleTap = sharedPreferences.getString(PrefsKeys.KEY_BOTTOM_PACKAGE_DOUBLE_TAP, fallback);
+            bottomPackageLongPress = sharedPreferences.getString(PrefsKeys.KEY_BOTTOM_PACKAGE_LONG_PRESS, fallback);
 
-            topPackageSingleTap = sharedPreferences.getString("top_package_single_tap", fallback);
-            topPackageDoubleTap = sharedPreferences.getString("top_package_double_tap", fallback);
-            topPackageLongPress = sharedPreferences.getString("top_package_long_press", fallback);
+            topPackageSingleTap = sharedPreferences.getString(PrefsKeys.KEY_TOP_PACKAGE_SINGLE_TAP, fallback);
+            topPackageDoubleTap = sharedPreferences.getString(PrefsKeys.KEY_TOP_PACKAGE_DOUBLE_TAP, fallback);
+            topPackageLongPress = sharedPreferences.getString(PrefsKeys.KEY_TOP_PACKAGE_LONG_PRESS, fallback);
 
-            leftPackageSingleTap = sharedPreferences.getString(MainActivity.KEY_LEFT_PACKAGE_SINGLE_TAP, fallback);
-            leftPackageDoubleTap = sharedPreferences.getString(MainActivity.KEY_LEFT_PACKAGE_DOUBLE_TAP, fallback);
-            leftPackageLongPress = sharedPreferences.getString(MainActivity.KEY_LEFT_PACKAGE_LONG_PRESS, fallback);
+            leftPackageSingleTap = sharedPreferences.getString(PrefsKeys.KEY_LEFT_PACKAGE_SINGLE_TAP, fallback);
+            leftPackageDoubleTap = sharedPreferences.getString(PrefsKeys.KEY_LEFT_PACKAGE_DOUBLE_TAP, fallback);
+            leftPackageLongPress = sharedPreferences.getString(PrefsKeys.KEY_LEFT_PACKAGE_LONG_PRESS, fallback);
 
-            rightPackageSingleTap = sharedPreferences.getString(MainActivity.KEY_RIGHT_PACKAGE_SINGLE_TAP, fallback);
-            rightPackageDoubleTap = sharedPreferences.getString(MainActivity.KEY_RIGHT_PACKAGE_DOUBLE_TAP, fallback);
-            rightPackageLongPress = sharedPreferences.getString(MainActivity.KEY_RIGHT_PACKAGE_LONG_PRESS, fallback);
+            rightPackageSingleTap = sharedPreferences.getString(PrefsKeys.KEY_RIGHT_PACKAGE_SINGLE_TAP, fallback);
+            rightPackageDoubleTap = sharedPreferences.getString(PrefsKeys.KEY_RIGHT_PACKAGE_DOUBLE_TAP, fallback);
+            rightPackageLongPress = sharedPreferences.getString(PrefsKeys.KEY_RIGHT_PACKAGE_LONG_PRESS, fallback);
         }
     }
 
@@ -380,7 +429,7 @@ public class NavbarAccessibilityService extends AccessibilityService {
             WindowManager.LayoutParams params = getOverlayParams(zone);
             windowManager.addView(view, params);
         } catch (Exception e) {
-            e.printStackTrace();
+            Log.e(TAG, "Failed to add gesture overlay view", e);
         }
     }
 
@@ -427,13 +476,15 @@ public class NavbarAccessibilityService extends AccessibilityService {
                 flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
             } else {
                 float heightPercent = heightProgress / 10.0f;
-                height = (int) (screenHeight * (heightPercent / 100.0f));
-                if (height < 30) height = 30;
+                height = Math.round(screenHeight * (heightPercent / 100.0f));
+                int minHeightPx = dpToPx(1f);
+                if (height < minHeightPx) height = minHeightPx;
 
-                int leftMargin = (int) (screenWidth * (leftPercent / 100.0f));
-                int rightMargin = (int) (screenWidth * (rightPercent / 100.0f));
+                int leftMargin = Math.round(screenWidth * (leftPercent / 100.0f));
+                int rightMargin = Math.round(screenWidth * (rightPercent / 100.0f));
                 width = screenWidth - leftMargin - rightMargin;
-                if (width < 24) width = 24;
+                int minWidthPx = dpToPx(1f);
+                if (width < minWidthPx) width = minWidthPx;
                 x = leftMargin;
             }
         } else {
@@ -453,16 +504,18 @@ public class NavbarAccessibilityService extends AccessibilityService {
                 flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
             } else {
                 float widthPercent = widthProgress / 10.0f;
-                width = (int) (screenWidth * (widthPercent / 100.0f));
-                if (width < 18) width = 18;
+                width = Math.round(screenWidth * (widthPercent / 100.0f));
+                int minWidthPx = dpToPx(1f);
+                if (width < minWidthPx) width = minWidthPx;
 
-                int baseTop = (int) (screenHeight * (topInsetPercent / 100.0f));
-                int baseBottom = (int) (screenHeight * (1.0f - (bottomInsetPercent / 100.0f)));
+                int baseTop = Math.round(screenHeight * (topInsetPercent / 100.0f));
+                int baseBottom = Math.round(screenHeight * (1.0f - (bottomInsetPercent / 100.0f)));
                 height = baseBottom - baseTop;
-                if (height < 60) height = 60;
+                int minHeightPx = dpToPx(20f);
+                if (height < minHeightPx) height = minHeightPx;
                 if (height > screenHeight) height = screenHeight;
 
-                int offsetPx = (int) (screenHeight * (verticalOffsetPercent / 100.0f));
+                int offsetPx = Math.round(screenHeight * (verticalOffsetPercent / 100.0f));
                 y = baseTop + offsetPx;
                 if (y < 0) y = 0;
                 if (y + height > screenHeight) {
@@ -512,7 +565,7 @@ public class NavbarAccessibilityService extends AccessibilityService {
                 windowManager.addView(view, params);
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            Log.e(TAG, "Failed to update overlay layout geometry", e);
         }
     }
 
@@ -637,7 +690,10 @@ public class NavbarAccessibilityService extends AccessibilityService {
                     int currentDoubleTapWindow = getDoubleTapWindowForZone(touchedZone);
                     int currentLongPressDelay = getLongPressDelayForZone(touchedZone);
 
-                    float horizontalSwipeThreshold = ("left".equals(touchedZone) || "right".equals(touchedZone)) ? 80f : 100f;
+                    float horizontalSwipeThreshold = ("left".equals(touchedZone) || "right".equals(touchedZone))
+                            ? dpToPx(32f)
+                            : dpToPx(40f);
+                    float verticalSwipeThreshold = dpToPx(40f);
 
                     if (Math.abs(deltaX) >= horizontalSwipeThreshold && Math.abs(deltaX) > Math.abs(deltaY)) {
                         if (deltaX > 0) {
@@ -647,7 +703,7 @@ public class NavbarAccessibilityService extends AccessibilityService {
                         }
                         lastUpTime = 0;
                         lastTappedZone = "none";
-                    } else if (Math.abs(deltaY) >= 100f && Math.abs(deltaY) > Math.abs(deltaX)) {
+                    } else if (Math.abs(deltaY) >= verticalSwipeThreshold && Math.abs(deltaY) > Math.abs(deltaX)) {
                         if ("top".equals(touchedZone) && deltaY > 0) {
                             performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS);
                         } else if ("left".equals(touchedZone) || "right".equals(touchedZone)) {
@@ -683,14 +739,12 @@ public class NavbarAccessibilityService extends AccessibilityService {
     }
 
     private void cancelPendingGesture() {
-        if (isGesturePending) {
-            handler.removeCallbacks(longPressRunnable);
-            handler.removeCallbacks(singleTapRunnable);
-            isGesturePending = false;
-            isLongPressTriggered = false;
-            touchedZone = "none";
-            singleTapPendingZone = "none";
-        }
+        handler.removeCallbacks(longPressRunnable);
+        handler.removeCallbacks(singleTapRunnable);
+        isGesturePending = false;
+        isLongPressTriggered = false;
+        touchedZone = "none";
+        singleTapPendingZone = "none";
     }
 
     private void triggerGestureAction(String zone, String gesture) {
@@ -777,7 +831,7 @@ public class NavbarAccessibilityService extends AccessibilityService {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                 performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT);
             } else {
-                showToastOnMain("Screenshot requires Android 9 Pie or higher");
+                showToastOnMain(getString(R.string.toast_screenshot_requires_pie));
             }
         } else if ("notifications".equals(actionToExecute)) {
             performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS);
@@ -785,7 +839,7 @@ public class NavbarAccessibilityService extends AccessibilityService {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
                 performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN);
             } else {
-                showToastOnMain("Lock Screen requires Android 9 Pie or higher");
+                showToastOnMain(getString(R.string.toast_lock_screen_requires_pie));
             }
         } else if ("volume_up".equals(actionToExecute)) {
             adjustSystemVolume(true);
@@ -808,7 +862,7 @@ public class NavbarAccessibilityService extends AccessibilityService {
 
     private void launchTargetApp(final String pkg) {
         if (pkg == null || pkg.trim().isEmpty()) {
-            showToastOnMain("Target application was not configured");
+            showToastOnMain(getString(R.string.toast_target_app_not_configured));
             return;
         }
         handler.post(() -> {
@@ -818,10 +872,10 @@ public class NavbarAccessibilityService extends AccessibilityService {
                     launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(launchIntent);
                 } else {
-                    Toast.makeText(NavbarAccessibilityService.this, "Launch intent not found for: " + pkg, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(NavbarAccessibilityService.this, getString(R.string.toast_launch_intent_not_found, pkg), Toast.LENGTH_SHORT).show();
                 }
             } catch (Exception e) {
-                Toast.makeText(NavbarAccessibilityService.this, "Error: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                Toast.makeText(NavbarAccessibilityService.this, getString(R.string.toast_generic_error, e.getMessage()), Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -845,10 +899,10 @@ public class NavbarAccessibilityService extends AccessibilityService {
                     int targetBr = increase ? Math.min(255, currentBr + 30) : Math.max(10, currentBr - 30);
                     Settings.System.putInt(getContentResolver(), Settings.System.SCREEN_BRIGHTNESS, targetBr);
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    Log.e(TAG, "Failed to adjust system brightness", e);
                 }
             } else {
-                showToastOnMain("Write settings permission missing - brightness action skipped");
+                showToastOnMain(getString(R.string.toast_write_settings_brightness_skipped));
             }
         }
     }
@@ -868,15 +922,18 @@ public class NavbarAccessibilityService extends AccessibilityService {
                 WindowManager wm = (WindowManager) getSystemService(WINDOW_SERVICE);
                 if (wm != null) {
                     if (!isQuickNotesMinimized) {
-                        int margin = (int) (0.05f * screenWidth);
-                        quickNotesParams.width = screenWidth - (margin * 2);
+                        quickNotesParams.width = computeExpandedQuickNotesWidth(screenWidth);
+                        quickNotesParams.height = dpToPx(QUICK_NOTES_HEIGHT_DP);
+                        quickNotesParams.x = clampCenteredOffset(quickNotesParams.x, screenWidth, quickNotesParams.width);
+                        quickNotesParams.y = clampCenteredOffset(quickNotesParams.y, screenHeight, quickNotesParams.height);
                     } else {
-                        quickNotesParams.y = screenHeight / 3;
+                        int bubbleSize = dpToPx(QUICK_NOTES_BUBBLE_DP);
+                        quickNotesParams.y = clampTopOriginCoord(screenHeight / 3, screenHeight, bubbleSize);
                     }
                     wm.updateViewLayout(notesPopupView, quickNotesParams);
                 }
             } catch (Exception e) {
-                e.printStackTrace();
+                Log.e(TAG, "Failed to update quick notes popup layout on configuration change", e);
             }
         }
     }
@@ -891,11 +948,18 @@ public class NavbarAccessibilityService extends AccessibilityService {
         }
     }
 
+    private void cleanupTransientState() {
+        cancelPendingGesture();
+        handler.removeCallbacksAndMessages(null);
+        unregisterConfigReceiver();
+        hideQuickNotesPopup();
+        removeOverlaysIfAttached();
+    }
+
     @Override
     public boolean onUnbind(Intent intent) {
         isRunning = false;
-        cancelPendingGesture();
-        removeOverlaysIfAttached();
+        cleanupTransientState();
         return true;
     }
 
@@ -903,24 +967,21 @@ public class NavbarAccessibilityService extends AccessibilityService {
     public void onRebind(Intent intent) {
         super.onRebind(intent);
         isRunning = true;
+        registerConfigReceiver();
         updateScreenDimensions();
         setupOverlayWindow();
     }
 
     @Override
     public void onInterrupt() {
-        cancelPendingGesture();
+        cleanupTransientState();
     }
 
     @Override
     public void onDestroy() {
         isRunning = false;
-        cancelPendingGesture();
-        try {
-            unregisterReceiver(configReceiver);
-        } catch (Exception ignored) {}
-        hideQuickNotesPopup();
-        removeOverlaysIfAttached();
+        cleanupTransientState();
+        ShizukuRunnerManager.unbind();
         super.onDestroy();
     }
 
@@ -988,21 +1049,21 @@ public class NavbarAccessibilityService extends AccessibilityService {
                     int currentRotation = Settings.System.getInt(getContentResolver(), Settings.System.ACCELEROMETER_ROTATION, 1);
                     int targetRotation = (currentRotation == 1) ? 0 : 1;
                     Settings.System.putInt(getContentResolver(), Settings.System.ACCELEROMETER_ROTATION, targetRotation);
-                    showToastOnMain(targetRotation == 1 ? "Auto-Rotate Activated" : "Rotation Locked");
+                    showToastOnMain(getString(targetRotation == 1 ? R.string.toast_auto_rotate_activated : R.string.toast_rotation_locked));
                 } catch (Exception e) {
-                    showToastOnMain("Error toggling rotation: " + e.getMessage());
+                    showToastOnMain(getString(R.string.toast_error_toggling_rotation, e.getMessage()));
                 }
             } else {
-                showToastOnMain("Write settings permission missing - Rotation toggle skipped");
+                showToastOnMain(getString(R.string.toast_write_settings_rotation_skipped));
             }
         } else {
             try {
                 int currentRotation = Settings.System.getInt(getContentResolver(), Settings.System.ACCELEROMETER_ROTATION, 1);
                 int targetRotation = (currentRotation == 1) ? 0 : 1;
                 Settings.System.putInt(getContentResolver(), Settings.System.ACCELEROMETER_ROTATION, targetRotation);
-                showToastOnMain(targetRotation == 1 ? "Auto-Rotate Activated" : "Rotation Locked");
+                showToastOnMain(getString(targetRotation == 1 ? R.string.toast_auto_rotate_activated : R.string.toast_rotation_locked));
             } catch (Exception e) {
-                showToastOnMain("Error: " + e.getMessage());
+                showToastOnMain(getString(R.string.toast_generic_error, e.getMessage()));
             }
         }
     }
@@ -1016,7 +1077,7 @@ public class NavbarAccessibilityService extends AccessibilityService {
             return;
         }
 
-        final Context context = new android.view.ContextThemeWrapper(this, com.example.R.style.Theme_MyApplication);
+        final Context context = new android.view.ContextThemeWrapper(this, R.style.Theme_MyApplication);
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
             if (!Settings.canDrawOverlays(context)) {
                 try {
@@ -1024,19 +1085,19 @@ public class NavbarAccessibilityService extends AccessibilityService {
                     intent.setData(android.net.Uri.parse("package:" + getPackageName()));
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(intent);
-                    showToastOnMain("Enable Overlay Permission to write Quick Notes");
+                    showToastOnMain(getString(R.string.toast_overlay_quick_notes));
                 } catch (Exception e) {
-                    showToastOnMain("Overlay Permission required!");
+                    showToastOnMain(getString(R.string.toast_overlay_required));
                 }
                 return;
             }
         }
 
         try {
-            notesPopupView = android.view.LayoutInflater.from(context).inflate(com.example.R.layout.floating_quick_notes, null);
+            notesPopupView = android.view.LayoutInflater.from(context).inflate(R.layout.floating_quick_notes, null);
         } catch (Exception e) {
-            e.printStackTrace();
-            showToastOnMain("Failed to inflate popup: " + e.getMessage());
+            Log.e(TAG, "Failed to inflate quick notes popup", e);
+            showToastOnMain(getString(R.string.toast_popup_inflate_failed, e.getMessage()));
             return;
         }
 
@@ -1048,11 +1109,11 @@ public class NavbarAccessibilityService extends AccessibilityService {
             return false;
         });
 
-        final View expandedCard = notesPopupView.findViewById(com.example.R.id.notes_expanded_card);
-        final View minimizedCard = notesPopupView.findViewById(com.example.R.id.notes_minimized_card);
-        final EditText etNote = notesPopupView.findViewById(com.example.R.id.et_quick_note);
-        final View btnMinimize = notesPopupView.findViewById(com.example.R.id.btn_minimize_note);
-        final View btnClose = notesPopupView.findViewById(com.example.R.id.btn_close_note);
+        final View expandedCard = notesPopupView.findViewById(R.id.notes_expanded_card);
+        final View minimizedCard = notesPopupView.findViewById(R.id.notes_minimized_card);
+        final EditText etNote = notesPopupView.findViewById(R.id.et_quick_note);
+        final View btnMinimize = notesPopupView.findViewById(R.id.btn_minimize_note);
+        final View btnClose = notesPopupView.findViewById(R.id.btn_close_note);
 
         // Ensure key intercepts so Back key doesn't block but hides popup
         notesPopupView.setFocusableInTouchMode(true);
@@ -1066,7 +1127,7 @@ public class NavbarAccessibilityService extends AccessibilityService {
         });
 
         // Sync text from SharedPreferences
-        String savedNote = sharedPreferences.getString("quick_note_text", "");
+        String savedNote = sharedPreferences.getString(PrefsKeys.KEY_QUICK_NOTE_TEXT, "");
         if (etNote != null) {
             etNote.setText(savedNote);
             etNote.setSelection(savedNote.length());
@@ -1091,14 +1152,14 @@ public class NavbarAccessibilityService extends AccessibilityService {
                 public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
                 @Override
                 public void onTextChanged(CharSequence s, int start, int before, int count) {
-                    sharedPreferences.edit().putString("quick_note_text", s.toString()).apply();
+                    sharedPreferences.edit().putString(PrefsKeys.KEY_QUICK_NOTE_TEXT, s.toString()).apply();
                 }
                 @Override
                 public void afterTextChanged(android.text.Editable s) {}
             });
 
             // Clipboard Ribbon actions
-            final View btnSelectAll = notesPopupView.findViewById(com.example.R.id.btn_note_select_all);
+            final View btnSelectAll = notesPopupView.findViewById(R.id.btn_note_select_all);
             if (btnSelectAll != null) {
                 btnSelectAll.setOnClickListener(v -> {
                     etNote.requestFocus();
@@ -1106,7 +1167,7 @@ public class NavbarAccessibilityService extends AccessibilityService {
                 });
             }
 
-            final View btnCopy = notesPopupView.findViewById(com.example.R.id.btn_note_copy);
+            final View btnCopy = notesPopupView.findViewById(R.id.btn_note_copy);
             if (btnCopy != null) {
                 btnCopy.setOnClickListener(v -> {
                     int start = etNote.getSelectionStart();
@@ -1120,16 +1181,16 @@ public class NavbarAccessibilityService extends AccessibilityService {
                     }
                     if (!textToCopy.isEmpty()) {
                         android.content.ClipboardManager clipboard = (android.content.ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-                        android.content.ClipData clip = android.content.ClipData.newPlainText("quick_note", textToCopy);
+                        android.content.ClipData clip = android.content.ClipData.newPlainText(getString(R.string.note_clip_label), textToCopy);
                         if (clipboard != null) {
                             clipboard.setPrimaryClip(clip);
-                            showToastOnMain("Copied to clipboard");
+                            showToastOnMain(getString(R.string.toast_note_copied));
                         }
                     }
                 });
             }
 
-            final View btnCut = notesPopupView.findViewById(com.example.R.id.btn_note_cut);
+            final View btnCut = notesPopupView.findViewById(R.id.btn_note_cut);
             if (btnCut != null) {
                 btnCut.setOnClickListener(v -> {
                     int start = etNote.getSelectionStart();
@@ -1139,28 +1200,28 @@ public class NavbarAccessibilityService extends AccessibilityService {
                         int max = Math.max(start, end);
                         String textToCut = etNote.getText().toString().substring(min, max);
                         android.content.ClipboardManager clipboard = (android.content.ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-                        android.content.ClipData clip = android.content.ClipData.newPlainText("quick_note", textToCut);
+                        android.content.ClipData clip = android.content.ClipData.newPlainText(getString(R.string.note_clip_label), textToCut);
                         if (clipboard != null) {
                             clipboard.setPrimaryClip(clip);
                         }
                         etNote.getText().delete(min, max);
-                        showToastOnMain("Cut to clipboard");
+                        showToastOnMain(getString(R.string.toast_note_cut));
                     } else {
                         String textToCut = etNote.getText().toString();
                         if (!textToCut.isEmpty()) {
                             android.content.ClipboardManager clipboard = (android.content.ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-                            android.content.ClipData clip = android.content.ClipData.newPlainText("quick_note", textToCut);
+                            android.content.ClipData clip = android.content.ClipData.newPlainText(getString(R.string.note_clip_label), textToCut);
                             if (clipboard != null) {
                                 clipboard.setPrimaryClip(clip);
                             }
                             etNote.setText("");
-                            showToastOnMain("Cut entire note");
+                            showToastOnMain(getString(R.string.toast_note_cut_all));
                         }
                     }
                 });
             }
 
-            final View btnPaste = notesPopupView.findViewById(com.example.R.id.btn_note_paste);
+            final View btnPaste = notesPopupView.findViewById(R.id.btn_note_paste);
             if (btnPaste != null) {
                 btnPaste.setOnClickListener(v -> {
                     android.content.ClipboardManager clipboard = (android.content.ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
@@ -1177,19 +1238,19 @@ public class NavbarAccessibilityService extends AccessibilityService {
                             } else {
                                 etNote.append(pasteText);
                             }
-                            showToastOnMain("Pasted");
+                            showToastOnMain(getString(R.string.toast_note_pasted));
                         }
                     } else {
-                        showToastOnMain("Clipboard is empty");
+                        showToastOnMain(getString(R.string.toast_clipboard_empty));
                     }
                 });
             }
 
-            final View btnClear = notesPopupView.findViewById(com.example.R.id.btn_note_clear);
+            final View btnClear = notesPopupView.findViewById(R.id.btn_note_clear);
             if (btnClear != null) {
                 btnClear.setOnClickListener(v -> {
                     etNote.setText("");
-                    showToastOnMain("Note cleared");
+                    showToastOnMain(getString(R.string.toast_note_cleared));
                 });
             }
         }
@@ -1212,10 +1273,16 @@ public class NavbarAccessibilityService extends AccessibilityService {
             notesWindowType = WindowManager.LayoutParams.TYPE_PHONE;
         }
 
+        if (screenWidth <= 0 || screenHeight <= 0) {
+            updateScreenDimensions();
+        }
+
         // Window Layout Parameters - Clears FLAG_NOT_FOCUSABLE to allow selection and typing
+        int expandedWidth = computeExpandedQuickNotesWidth(screenWidth);
+        int expandedHeight = dpToPx(QUICK_NOTES_HEIGHT_DP);
         quickNotesParams = new WindowManager.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                dpToPx(360),
+                expandedWidth,
+                expandedHeight,
                 notesWindowType,
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
                 android.graphics.PixelFormat.TRANSLUCENT
@@ -1223,11 +1290,9 @@ public class NavbarAccessibilityService extends AccessibilityService {
         quickNotesParams.gravity = android.view.Gravity.CENTER;
         quickNotesParams.x = 0;
         quickNotesParams.y = 0;
-        int margin = (int) (0.05f * screenWidth);
-        quickNotesParams.width = screenWidth - (margin * 2);
 
         // Draggable System Integration on the Header Layout
-        final View headerLayout = notesPopupView.findViewById(com.example.R.id.quick_notes_header);
+        final View headerLayout = notesPopupView.findViewById(R.id.quick_notes_header);
         if (headerLayout != null) {
             headerLayout.setOnTouchListener(new View.OnTouchListener() {
                 private int initialX;
@@ -1251,16 +1316,19 @@ public class NavbarAccessibilityService extends AccessibilityService {
                             v.performClick();
                             return true;
                         case MotionEvent.ACTION_MOVE:
+                            if (screenWidth <= 0 || screenHeight <= 0) {
+                                updateScreenDimensions();
+                            }
                             float deltaX = event.getRawX() - initialTouchX;
                             float deltaY = event.getRawY() - initialTouchY;
-                            quickNotesParams.x = initialX + (int) deltaX;
-                            quickNotesParams.y = initialY + (int) deltaY;
+                            quickNotesParams.x = clampCenteredOffset(initialX + (int) deltaX, screenWidth, quickNotesParams.width);
+                            quickNotesParams.y = clampCenteredOffset(initialY + (int) deltaY, screenHeight, quickNotesParams.height);
                             try {
                                 if (wm != null && notesPopupView != null && notesPopupView.isAttachedToWindow()) {
                                     wm.updateViewLayout(notesPopupView, quickNotesParams);
                                 }
                             } catch (Exception e) {
-                                e.printStackTrace();
+                                Log.w(TAG, "Failed to update dragged quick note position", e);
                             }
                             return true;
                     }
@@ -1276,7 +1344,11 @@ public class NavbarAccessibilityService extends AccessibilityService {
                 
                 // Persistence Guard: Sync current text
                 if (etNote != null) {
-                    sharedPreferences.edit().putString("quick_note_text", etNote.getText().toString()).apply();
+                    sharedPreferences.edit().putString(PrefsKeys.KEY_QUICK_NOTE_TEXT, etNote.getText().toString()).apply();
+                }
+
+                if (screenWidth <= 0 || screenHeight <= 0) {
+                    updateScreenDimensions();
                 }
 
                 isQuickNotesMinimized = true;
@@ -1284,17 +1356,18 @@ public class NavbarAccessibilityService extends AccessibilityService {
                 if (minimizedCard != null) minimizedCard.setVisibility(View.VISIBLE);
 
                 // Dynamically shrink LayoutParams
-                quickNotesParams.width = dpToPx(56);
-                quickNotesParams.height = dpToPx(56);
+                int bubbleSize = dpToPx(QUICK_NOTES_BUBBLE_DP);
+                quickNotesParams.width = bubbleSize;
+                quickNotesParams.height = bubbleSize;
                 quickNotesParams.gravity = android.view.Gravity.TOP | android.view.Gravity.END;
-                quickNotesParams.x = dpToPx(16);
-                quickNotesParams.y = screenHeight / 3;
+                quickNotesParams.x = dpToPx(QUICK_NOTES_BUBBLE_MARGIN_X_DP);
+                quickNotesParams.y = clampTopOriginCoord(screenHeight / 3, screenHeight, bubbleSize);
                 quickNotesParams.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
 
                 try {
                     wm.updateViewLayout(notesPopupView, quickNotesParams);
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    Log.w(TAG, "Failed to minimize quick note popup", e);
                 }
             });
         }
@@ -1306,9 +1379,13 @@ public class NavbarAccessibilityService extends AccessibilityService {
 
                 // Persistence Guard: Query and sync text smoothly
                 if (etNote != null) {
-                    String currentSaved = sharedPreferences.getString("quick_note_text", "");
+                    String currentSaved = sharedPreferences.getString(PrefsKeys.KEY_QUICK_NOTE_TEXT, "");
                     etNote.setText(currentSaved);
                     etNote.setSelection(currentSaved.length());
+                }
+
+                if (screenWidth <= 0 || screenHeight <= 0) {
+                    updateScreenDimensions();
                 }
 
                 isQuickNotesMinimized = false;
@@ -1316,8 +1393,8 @@ public class NavbarAccessibilityService extends AccessibilityService {
                 if (minimizedCard != null) minimizedCard.setVisibility(View.GONE);
 
                 // Dynamically expand LayoutParams back to custom dialog size
-                quickNotesParams.width = screenWidth - (margin * 2);
-                quickNotesParams.height = dpToPx(360);
+                quickNotesParams.width = computeExpandedQuickNotesWidth(screenWidth);
+                quickNotesParams.height = dpToPx(QUICK_NOTES_HEIGHT_DP);
                 quickNotesParams.gravity = android.view.Gravity.CENTER;
                 quickNotesParams.x = 0;
                 quickNotesParams.y = 0;
@@ -1326,7 +1403,7 @@ public class NavbarAccessibilityService extends AccessibilityService {
                 try {
                     wm.updateViewLayout(notesPopupView, quickNotesParams);
                 } catch (Exception e) {
-                    e.printStackTrace();
+                    Log.w(TAG, "Failed to expand quick note popup", e);
                 }
             });
         }
@@ -1336,13 +1413,33 @@ public class NavbarAccessibilityService extends AccessibilityService {
                 wm.addView(notesPopupView, quickNotesParams);
             }
         } catch (Exception e) {
-            e.printStackTrace();
-            showToastOnMain("WindowManager insertion failed: " + e.getMessage());
+            Log.e(TAG, "WindowManager insertion failed for quick notes popup", e);
+            showToastOnMain(getString(R.string.toast_window_insertion_failed, e.getMessage()));
         }
     }
 
-    private int dpToPx(int dp) {
-        return (int) (dp * getResources().getDisplayMetrics().density);
+    static int computeExpandedQuickNotesWidth(int screenWidth) {
+        if (screenWidth <= 0) return ViewGroup.LayoutParams.MATCH_PARENT;
+        int margin = Math.round(0.05f * screenWidth);
+        return Math.max(1, screenWidth - (margin * 2));
+    }
+
+    static int clampCenteredOffset(int candidateOffset, int screenSize, int windowSize) {
+        if (screenSize <= 0 || windowSize <= 0) return candidateOffset;
+        int maxOffset = Math.max(0, (screenSize - windowSize) / 2);
+        return Math.max(-maxOffset, Math.min(maxOffset, candidateOffset));
+    }
+
+    static int clampTopOriginCoord(int candidateCoord, int screenSize, int windowSize) {
+        if (screenSize <= 0 || windowSize <= 0) return Math.max(0, candidateCoord);
+        int maxCoord = Math.max(0, screenSize - windowSize);
+        return Math.max(0, Math.min(maxCoord, candidateCoord));
+    }
+
+    private int dpToPx(float dp) {
+        return Math.max(1, Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, dp, getResources().getDisplayMetrics()
+        )));
     }
 
     private void performLongPressFeedback(String zone) {
@@ -1404,15 +1501,17 @@ public class NavbarAccessibilityService extends AccessibilityService {
     }
 
     private void hideQuickNotesPopup() {
-        if (notesPopupView != null && notesPopupView.isAttachedToWindow()) {
-            try {
-                WindowManager wm = (WindowManager) getApplicationContext().getSystemService(Context.WINDOW_SERVICE);
-                if (wm != null) {
-                    wm.removeView(notesPopupView);
-                } else if (windowManager != null) {
-                    windowManager.removeView(notesPopupView);
-                }
-            } catch (Exception ignored) {}
+        if (notesPopupView != null) {
+            if (notesPopupView.isAttachedToWindow()) {
+                try {
+                    WindowManager wm = (WindowManager) getApplicationContext().getSystemService(Context.WINDOW_SERVICE);
+                    if (wm != null) {
+                        wm.removeView(notesPopupView);
+                    } else if (windowManager != null) {
+                        windowManager.removeView(notesPopupView);
+                    }
+                } catch (Exception ignored) {}
+            }
             notesPopupView = null;
         }
     }

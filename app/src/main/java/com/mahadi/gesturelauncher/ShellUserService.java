@@ -36,12 +36,14 @@ public class ShellUserService extends IShellUserService.Stub {
                     new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 int lines = 0;
-                while ((line = reader.readLine()) != null && lines < 64) {
-                    if (output.length() > 0) {
-                        output.append('\n');
+                while ((line = reader.readLine()) != null) {
+                    if (lines < 64) {
+                        if (output.length() > 0) {
+                            output.append('\n');
+                        }
+                        output.append(line);
+                        lines++;
                     }
-                    output.append(line);
-                    lines++;
                 }
             }
 

@@ -1,598 +1,134 @@
 package com.mahadi.gesturelauncher;
 
-import android.app.Dialog;
-import android.content.Context;
-import android.content.Intent;
-import android.content.SharedPreferences;
-import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
-import android.os.Bundle;
-import android.view.Gravity;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.view.Window;
-import android.util.TypedValue;
-import android.widget.AutoCompleteTextView;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.ListView;
-import android.widget.ProgressBar;
-import com.google.android.material.materialswitch.MaterialSwitch;
-import com.google.android.material.slider.Slider;
-import android.widget.TextView;
-import android.widget.Toast;
-import android.provider.Settings;
+public class TopBarFragment extends HorizontalBarBaseFragment {
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.fragment.app.Fragment;
-
-import com.example.R;
-
-import java.util.List;
-import java.util.Locale;
-
-public class TopBarFragment extends Fragment {
-
-    private SharedPreferences sharedPreferences;
-    
-    // UI elements
-    private MaterialSwitch switchTopEnabled;
-    private Slider sbTopThresholdHeight;
-    private Slider sbTopThresholdLeft;
-    private Slider sbTopThresholdRight;
-    private TextView tvTopThresholdHeightLabel;
-    private TextView tvTopThresholdLeftLabel;
-    private TextView tvTopThresholdRightLabel;
-
-    private AutoCompleteTextView spinTopSingleTap;
-    private AutoCompleteTextView spinTopDoubleTap;
-    private AutoCompleteTextView spinTopLongPress;
-    private AutoCompleteTextView spinTopSwipeLeft;
-    private AutoCompleteTextView spinTopSwipeRight;
-
-    private LinearLayout layoutTopSingleTapApp;
-    private LinearLayout layoutTopDoubleTapApp;
-    private LinearLayout layoutTopLongPressApp;
-    private TextView tvTopSingleTapApp;
-    private TextView tvTopDoubleTapApp;
-    private TextView tvTopLongPressApp;
-
-    private LinearLayout layoutTopSingleTapRunner;
-    private LinearLayout layoutTopDoubleTapRunner;
-    private LinearLayout layoutTopLongPressRunner;
-    private LinearLayout layoutTopSwipeLeftRunner;
-    private LinearLayout layoutTopSwipeRightRunner;
-    private TextView tvTopSingleTapRunnerCmd;
-    private TextView tvTopDoubleTapRunnerCmd;
-    private TextView tvTopLongPressRunnerCmd;
-    private TextView tvTopSwipeLeftRunnerCmd;
-    private TextView tvTopSwipeRightRunnerCmd;
-
-    private TextView tvTopDelaySingleTapLabel;
-    private TextView tvTopDelayDoubleTapWindowLabel;
-    private TextView tvTopDelayLongPressLabel;
-    private Slider sbTopDelaySingleTap;
-    private Slider sbTopDelayDoubleTapWindow;
-    private Slider sbTopDelayLongPress;
-
-    private final String[] actionsDisplay = {
-        "None (Disabled)",
-        "Launch App",
-        "Take Screenshot",
-        "Expand Notifications",
-        "Lock Screen",
-        "Increase Volume",
-        "Decrease Volume",
-        "Increase Brightness",
-        "Decrease Brightness",
-        "Toggle Auto-Rotation",
-        "Quick Note Pop-up",
-        "Circle to Search",
-        "Additional Runner"
-    };
-
-    private final String[] actionValues = {
-        "none_disabled",
-        "launch_app",
-        "screenshot",
-        "notifications",
-        "lock_screen",
-        "volume_up",
-        "volume_down",
-        "brightness_up",
-        "brightness_down",
-        "screen_rotation_toggle",
-        "quick_notes",
-        "circle_to_search",
-        ShizukuRunnerManager.ACTION_ADDITIONAL_RUNNER
-    };
-
-    @Nullable
     @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.fragment_top_bar, container, false);
-        
-        sharedPreferences = requireContext().getSharedPreferences("GestureLauncherPrefs", Context.MODE_PRIVATE);
-
-        // Bind views
-        switchTopEnabled = view.findViewById(R.id.switch_top_enabled);
-        sbTopThresholdHeight = view.findViewById(R.id.sb_top_threshold_height);
-        sbTopThresholdLeft = view.findViewById(R.id.sb_top_threshold_left);
-        sbTopThresholdRight = view.findViewById(R.id.sb_top_threshold_right);
-        tvTopThresholdHeightLabel = view.findViewById(R.id.tv_top_threshold_height_label);
-        tvTopThresholdLeftLabel = view.findViewById(R.id.tv_top_threshold_left_label);
-        tvTopThresholdRightLabel = view.findViewById(R.id.tv_top_threshold_right_label);
-
-        spinTopSingleTap = view.findViewById(R.id.spin_top_single_tap);
-        spinTopDoubleTap = view.findViewById(R.id.spin_top_double_tap);
-        spinTopLongPress = view.findViewById(R.id.spin_top_long_press);
-        spinTopSwipeLeft = view.findViewById(R.id.spin_top_swipe_left);
-        spinTopSwipeRight = view.findViewById(R.id.spin_top_swipe_right);
-
-        layoutTopSingleTapApp = view.findViewById(R.id.layout_top_single_tap_app);
-        layoutTopDoubleTapApp = view.findViewById(R.id.layout_top_double_tap_app);
-        layoutTopLongPressApp = view.findViewById(R.id.layout_top_long_press_app);
-        tvTopSingleTapApp = view.findViewById(R.id.tv_top_single_tap_app);
-        tvTopDoubleTapApp = view.findViewById(R.id.tv_top_double_tap_app);
-        tvTopLongPressApp = view.findViewById(R.id.tv_top_long_press_app);
-
-        Button btnSelectTopSingleTap = view.findViewById(R.id.btn_select_top_single_tap);
-        Button btnSelectTopDoubleTap = view.findViewById(R.id.btn_select_top_double_tap);
-        Button btnSelectTopLongPress = view.findViewById(R.id.btn_select_top_long_press);
-
-        layoutTopSingleTapRunner = view.findViewById(R.id.layout_top_single_tap_runner);
-        layoutTopDoubleTapRunner = view.findViewById(R.id.layout_top_double_tap_runner);
-        layoutTopLongPressRunner = view.findViewById(R.id.layout_top_long_press_runner);
-        layoutTopSwipeLeftRunner = view.findViewById(R.id.layout_top_swipe_left_runner);
-        layoutTopSwipeRightRunner = view.findViewById(R.id.layout_top_swipe_right_runner);
-
-        tvTopSingleTapRunnerCmd = view.findViewById(R.id.tv_top_single_tap_runner_cmd);
-        tvTopDoubleTapRunnerCmd = view.findViewById(R.id.tv_top_double_tap_runner_cmd);
-        tvTopLongPressRunnerCmd = view.findViewById(R.id.tv_top_long_press_runner_cmd);
-        tvTopSwipeLeftRunnerCmd = view.findViewById(R.id.tv_top_swipe_left_runner_cmd);
-        tvTopSwipeRightRunnerCmd = view.findViewById(R.id.tv_top_swipe_right_runner_cmd);
-
-        Button btnEditTopSingleTapRunner = view.findViewById(R.id.btn_edit_top_single_tap_runner);
-        Button btnEditTopDoubleTapRunner = view.findViewById(R.id.btn_edit_top_double_tap_runner);
-        Button btnEditTopLongPressRunner = view.findViewById(R.id.btn_edit_top_long_press_runner);
-        Button btnEditTopSwipeLeftRunner = view.findViewById(R.id.btn_edit_top_swipe_left_runner);
-        Button btnEditTopSwipeRightRunner = view.findViewById(R.id.btn_edit_top_swipe_right_runner);
-
-        tvTopDelaySingleTapLabel = view.findViewById(R.id.tv_top_delay_single_tap_label);
-        tvTopDelayDoubleTapWindowLabel = view.findViewById(R.id.tv_top_delay_double_tap_window_label);
-        tvTopDelayLongPressLabel = view.findViewById(R.id.tv_top_delay_long_press_label);
-        
-        sbTopDelaySingleTap = view.findViewById(R.id.sb_top_delay_single_tap);
-        sbTopDelayDoubleTapWindow = view.findViewById(R.id.sb_top_delay_double_tap_window);
-        sbTopDelayLongPress = view.findViewById(R.id.sb_top_delay_long_press);
-
-        // Setup Spinners ArrayAdapter setup with dynamics
-        setupSpinners();
-
-        // Load Toggle States & Values
-        loadSettings();
-
-        // Setup Listeners
-        setupListeners();
-
-        // Dialog buttons connection
-        btnSelectTopSingleTap.setOnClickListener(v -> openAppPickerDialog(MainActivity.KEY_TOP_PACKAGE_SINGLE_TAP));
-        btnSelectTopDoubleTap.setOnClickListener(v -> openAppPickerDialog(MainActivity.KEY_TOP_PACKAGE_DOUBLE_TAP));
-        btnSelectTopLongPress.setOnClickListener(v -> openAppPickerDialog(MainActivity.KEY_TOP_PACKAGE_LONG_PRESS));
-
-        btnEditTopSingleTapRunner.setOnClickListener(v -> openRunnerDialog("single_tap", "Single Tap"));
-        btnEditTopDoubleTapRunner.setOnClickListener(v -> openRunnerDialog("double_tap", "Double Tap"));
-        btnEditTopLongPressRunner.setOnClickListener(v -> openRunnerDialog("long_press", "Long Press"));
-        btnEditTopSwipeLeftRunner.setOnClickListener(v -> openRunnerDialog("swipe_left", "Swipe Left"));
-        btnEditTopSwipeRightRunner.setOnClickListener(v -> openRunnerDialog("swipe_right", "Swipe Right"));
-
-        return view;
+    protected String getZoneId() {
+        return "top";
     }
 
-    private void setupSpinners() {
-        android.widget.ArrayAdapter<String> spinnerAdapter = new android.widget.ArrayAdapter<>(
-            requireContext(),
-            R.layout.dropdown_item,
-            actionsDisplay
-        );
-
-        spinTopSingleTap.setAdapter(spinnerAdapter);
-        spinTopDoubleTap.setAdapter(spinnerAdapter);
-        spinTopLongPress.setAdapter(spinnerAdapter);
-        spinTopSwipeLeft.setAdapter(spinnerAdapter);
-        spinTopSwipeRight.setAdapter(spinnerAdapter);
+    @Override
+    protected int getZoneDisplayNameRes() {
+        return R.string.nav_top_bar;
     }
 
-    private void loadSettings() {
-        switchTopEnabled.setChecked(sharedPreferences.getBoolean(MainActivity.KEY_TOP_ENABLED, true));
-
-        // Load spinner values
-        setSpinnerSelection(spinTopSingleTap, sharedPreferences.getString(MainActivity.KEY_TOP_ACTION_SINGLE_TAP, "none_disabled"), layoutTopSingleTapApp, layoutTopSingleTapRunner);
-        setSpinnerSelection(spinTopDoubleTap, sharedPreferences.getString(MainActivity.KEY_TOP_ACTION_DOUBLE_TAP, "notifications"), layoutTopDoubleTapApp, layoutTopDoubleTapRunner);
-        setSpinnerSelection(spinTopLongPress, sharedPreferences.getString(MainActivity.KEY_TOP_ACTION_LONG_PRESS, "none_disabled"), layoutTopLongPressApp, layoutTopLongPressRunner);
-        setSpinnerSelection(spinTopSwipeLeft, sharedPreferences.getString(MainActivity.KEY_TOP_ACTION_SWIPE_LEFT, "brightness_down"), null, layoutTopSwipeLeftRunner);
-        setSpinnerSelection(spinTopSwipeRight, sharedPreferences.getString(MainActivity.KEY_TOP_ACTION_SWIPE_RIGHT, "brightness_up"), null, layoutTopSwipeRightRunner);
-
-        // Geometry Sliders Value
-        sbTopThresholdHeight.setValue((float) sharedPreferences.getInt(MainActivity.KEY_TOP_THRESHOLD_HEIGHT, 20));
-        sbTopThresholdLeft.setValue((float) sharedPreferences.getInt(MainActivity.KEY_TOP_THRESHOLD_LEFT, 0));
-        sbTopThresholdRight.setValue((float) sharedPreferences.getInt(MainActivity.KEY_TOP_THRESHOLD_RIGHT, 0));
-
-        // Timing Settings Load
-        int delaySingleTapValue = sharedPreferences.getInt(MainActivity.KEY_TOP_DELAY_SINGLE_TAP, 250);
-        int delayDoubleTapWindowValue = sharedPreferences.getInt(MainActivity.KEY_TOP_DELAY_DOUBLE_TAP_WINDOW, 300);
-        int delayLongPressValue = sharedPreferences.getInt(MainActivity.KEY_TOP_DELAY_LONG_PRESS, 500);
-
-        sbTopDelaySingleTap.setValue((float) clampProgress(delaySingleTapValue - 50, 350));
-        sbTopDelayDoubleTapWindow.setValue((float) clampProgress(delayDoubleTapWindowValue - 150, 350));
-        sbTopDelayLongPress.setValue((float) clampProgress(delayLongPressValue - 200, 1300));
-
-        tvTopDelaySingleTapLabel.setText(delaySingleTapValue + "ms");
-        tvTopDelayDoubleTapWindowLabel.setText(delayDoubleTapWindowValue + "ms");
-        tvTopDelayLongPressLabel.setText(delayLongPressValue + "ms");
-
-        updateAllAppLabels();
-        updateAllRunnerLabels();
-        updateLabelTexts();
+    @Override
+    protected int getInterceptionTitleRes() {
+        return R.string.section_top_bar_interception;
     }
 
-    private void setSpinnerSelection(AutoCompleteTextView view, String value, LinearLayout appLayout, LinearLayout runnerLayout) {
-        int index = getIndexInList(actionValues, value);
-        view.setText(actionsDisplay[index], false);
-        if (appLayout != null) {
-            appLayout.setVisibility("launch_app".equals(value) ? View.VISIBLE : View.GONE);
-        }
-        if (runnerLayout != null) {
-            runnerLayout.setVisibility(ShizukuRunnerManager.ACTION_ADDITIONAL_RUNNER.equals(value) ? View.VISIBLE : View.GONE);
-        }
+    @Override
+    protected int getRoutingTitleRes() {
+        return R.string.section_top_gesture_routing;
     }
 
-    private int clampProgress(int progress, int max) {
-        if (progress < 0) return 0;
-        if (progress > max) return max;
-        return progress;
+    @Override
+    protected int getTimingTitleRes() {
+        return R.string.section_top_recognition_timings;
     }
 
-    private int getIndexInList(String[] arr, String val) {
-        for (int i = 0; i < arr.length; i++) {
-            if (arr[i].equals(val)) return i;
-        }
-        return 0;
+    @Override
+    protected int getSwitchContentDescriptionRes() {
+        return R.string.cd_enable_top_bar_interception;
     }
 
-    private void setupListeners() {
-        switchTopEnabled.setOnCheckedChangeListener((btn, isChecked) -> {
-            sharedPreferences.edit().putBoolean(MainActivity.KEY_TOP_ENABLED, isChecked).apply();
-            notifyConfigChanged();
-        });
-
-        // Top Geometry Listeners
-        Slider.OnSliderTouchListener topGeometryTouchListener = new Slider.OnSliderTouchListener() {
-            @Override
-            public void onStartTrackingTouch(@NonNull Slider slider) {}
-
-            @Override
-            public void onStopTrackingTouch(@NonNull Slider slider) {
-                sharedPreferences.edit()
-                    .putInt(MainActivity.KEY_TOP_THRESHOLD_HEIGHT, (int) sbTopThresholdHeight.getValue())
-                    .putInt(MainActivity.KEY_TOP_THRESHOLD_LEFT, (int) sbTopThresholdLeft.getValue())
-                    .putInt(MainActivity.KEY_TOP_THRESHOLD_RIGHT, (int) sbTopThresholdRight.getValue())
-                    .apply();
-                notifyConfigChanged();
-            }
-        };
-
-        sbTopThresholdHeight.addOnSliderTouchListener(topGeometryTouchListener);
-        sbTopThresholdLeft.addOnSliderTouchListener(topGeometryTouchListener);
-        sbTopThresholdRight.addOnSliderTouchListener(topGeometryTouchListener);
-
-        sbTopThresholdHeight.addOnChangeListener((slider, value, fromUser) -> {
-            if (value < 1.0f) {
-                slider.setValue(1.0f);
-            }
-            updateLabelTexts();
-            triggerPreviewUpdateInActivity();
-        });
-        sbTopThresholdLeft.addOnChangeListener((slider, value, fromUser) -> {
-            updateLabelTexts();
-            triggerPreviewUpdateInActivity();
-        });
-        sbTopThresholdRight.addOnChangeListener((slider, value, fromUser) -> {
-            updateLabelTexts();
-            triggerPreviewUpdateInActivity();
-        });
-
-        // Bind Spinners Item Selected Listeners
-        bindSpinnerListener(spinTopSingleTap, MainActivity.KEY_TOP_ACTION_SINGLE_TAP, layoutTopSingleTapApp, layoutTopSingleTapRunner, "single_tap", "Single Tap");
-        bindSpinnerListener(spinTopDoubleTap, MainActivity.KEY_TOP_ACTION_DOUBLE_TAP, layoutTopDoubleTapApp, layoutTopDoubleTapRunner, "double_tap", "Double Tap");
-        bindSpinnerListener(spinTopLongPress, MainActivity.KEY_TOP_ACTION_LONG_PRESS, layoutTopLongPressApp, layoutTopLongPressRunner, "long_press", "Long Press");
-        bindSpinnerListener(spinTopSwipeLeft, MainActivity.KEY_TOP_ACTION_SWIPE_LEFT, null, layoutTopSwipeLeftRunner, "swipe_left", "Swipe Left");
-        bindSpinnerListener(spinTopSwipeRight, MainActivity.KEY_TOP_ACTION_SWIPE_RIGHT, null, layoutTopSwipeRightRunner, "swipe_right", "Swipe Right");
-
-        // Timing listeners
-        sbTopDelaySingleTap.addOnChangeListener((slider, value, fromUser) -> {
-            tvTopDelaySingleTapLabel.setText(((int) value + 50) + "ms");
-        });
-        sbTopDelaySingleTap.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
-            @Override
-            public void onStartTrackingTouch(@NonNull Slider slider) {}
-
-            @Override
-            public void onStopTrackingTouch(@NonNull Slider slider) {
-                sharedPreferences.edit().putInt(MainActivity.KEY_TOP_DELAY_SINGLE_TAP, (int) sbTopDelaySingleTap.getValue() + 50).apply();
-                notifyConfigChanged();
-            }
-        });
-
-        sbTopDelayDoubleTapWindow.addOnChangeListener((slider, value, fromUser) -> {
-            tvTopDelayDoubleTapWindowLabel.setText(((int) value + 150) + "ms");
-        });
-        sbTopDelayDoubleTapWindow.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
-            @Override
-            public void onStartTrackingTouch(@NonNull Slider slider) {}
-
-            @Override
-            public void onStopTrackingTouch(@NonNull Slider slider) {
-                sharedPreferences.edit().putInt(MainActivity.KEY_TOP_DELAY_DOUBLE_TAP_WINDOW, (int) sbTopDelayDoubleTapWindow.getValue() + 150).apply();
-                notifyConfigChanged();
-            }
-        });
-
-        sbTopDelayLongPress.addOnChangeListener((slider, value, fromUser) -> {
-            tvTopDelayLongPressLabel.setText(((int) value + 200) + "ms");
-        });
-        sbTopDelayLongPress.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
-            @Override
-            public void onStartTrackingTouch(@NonNull Slider slider) {}
-
-            @Override
-            public void onStopTrackingTouch(@NonNull Slider slider) {
-                sharedPreferences.edit().putInt(MainActivity.KEY_TOP_DELAY_LONG_PRESS, (int) sbTopDelayLongPress.getValue() + 200).apply();
-                notifyConfigChanged();
-            }
-        });
+    @Override
+    protected String getKeyEnabled() {
+        return PrefsKeys.KEY_TOP_ENABLED;
     }
 
-    private void bindSpinnerListener(
-            AutoCompleteTextView view,
-            String prefKey,
-            LinearLayout appLayout,
-            LinearLayout runnerLayout,
-            String gestureKey,
-            String gestureLabel
-    ) {
-        view.setOnItemClickListener((parent, v, pos, id) -> {
-            String val = actionValues[pos];
-            sharedPreferences.edit().putString(prefKey, val).apply();
-            if (appLayout != null) {
-                appLayout.setVisibility("launch_app".equals(val) ? View.VISIBLE : View.GONE);
-            }
-            if (runnerLayout != null) {
-                runnerLayout.setVisibility(ShizukuRunnerManager.ACTION_ADDITIONAL_RUNNER.equals(val) ? View.VISIBLE : View.GONE);
-            }
-            notifyConfigChanged();
-            if ("brightness_up".equals(val) || "brightness_down".equals(val)) {
-                checkAndRequestWriteSettingsPermission();
-            } else if ("circle_to_search".equals(val)) {
-                checkCircleToSearchRequirements();
-            } else if (ShizukuRunnerManager.ACTION_ADDITIONAL_RUNNER.equals(val)) {
-                openRunnerDialog(gestureKey, gestureLabel);
-            }
-        });
+    @Override
+    protected String getKeyThresholdHeight() {
+        return PrefsKeys.KEY_TOP_THRESHOLD_HEIGHT;
     }
 
-    private void openRunnerDialog(String gestureKey, String gestureLabel) {
-        ShizukuRunnerManager.showCommandDialog(
-                requireContext(),
-                "top",
-                gestureKey,
-                "Top Bar • " + gestureLabel,
-                this::updateAllRunnerLabels
-        );
+    @Override
+    protected String getKeyThresholdLeft() {
+        return PrefsKeys.KEY_TOP_THRESHOLD_LEFT;
     }
 
-    private void updateAllRunnerLabels() {
-        setRunnerLabel(tvTopSingleTapRunnerCmd, "single_tap");
-        setRunnerLabel(tvTopDoubleTapRunnerCmd, "double_tap");
-        setRunnerLabel(tvTopLongPressRunnerCmd, "long_press");
-        setRunnerLabel(tvTopSwipeLeftRunnerCmd, "swipe_left");
-        setRunnerLabel(tvTopSwipeRightRunnerCmd, "swipe_right");
+    @Override
+    protected String getKeyThresholdRight() {
+        return PrefsKeys.KEY_TOP_THRESHOLD_RIGHT;
     }
 
-    private void setRunnerLabel(TextView tv, String gestureKey) {
-        if (tv == null) return;
-        String cmd = ShizukuRunnerManager.getSavedCommand(requireContext(), "top", gestureKey).trim();
-        tv.setText(cmd.isEmpty() ? "No command configured" : cmd);
+    @Override
+    protected String getKeyDelaySingleTap() {
+        return PrefsKeys.KEY_TOP_DELAY_SINGLE_TAP;
     }
 
-    private void checkCircleToSearchRequirements() {
-        Context ctx = requireContext();
-        if (!CircleToSearchHelper.isGoogleAppInstalled(ctx)) {
-            Toast.makeText(ctx, "Google app is required for Circle to Search.", Toast.LENGTH_LONG).show();
-        } else if (!CircleToSearchHelper.isGoogleDefaultAssistant(ctx)) {
-            Toast.makeText(ctx, "Set Google as Default Digital Assistant for Circle to Search.", Toast.LENGTH_LONG).show();
-            CircleToSearchHelper.openAssistantSettings(ctx);
-        }
+    @Override
+    protected String getKeyDelayDoubleTapWindow() {
+        return PrefsKeys.KEY_TOP_DELAY_DOUBLE_TAP_WINDOW;
     }
 
-    private void checkAndRequestWriteSettingsPermission() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-            if (!Settings.System.canWrite(requireContext())) {
-                Intent intent = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS);
-                intent.setData(android.net.Uri.parse("package:" + requireContext().getPackageName()));
-                startActivity(intent);
-                Toast.makeText(requireContext(), "Please grant System Write Settings permission to adjust brightness.", Toast.LENGTH_LONG).show();
-            }
-        }
+    @Override
+    protected String getKeyDelayLongPress() {
+        return PrefsKeys.KEY_TOP_DELAY_LONG_PRESS;
     }
 
-    private void updateLabelTexts() {
-        int topHeight = (int) sbTopThresholdHeight.getValue();
-        int topLeft = (int) sbTopThresholdLeft.getValue();
-        int topRight = (int) sbTopThresholdRight.getValue();
-
-        tvTopThresholdHeightLabel.setText(String.format(Locale.US, "%.1f%%", topHeight / 10.0));
-        tvTopThresholdLeftLabel.setText(topLeft + "%");
-        tvTopThresholdRightLabel.setText(topRight + "%");
+    @Override
+    protected String getKeyActionSingleTap() {
+        return PrefsKeys.KEY_TOP_ACTION_SINGLE_TAP;
     }
 
-    private void triggerPreviewUpdateInActivity() {
-        if (getActivity() instanceof MainActivity) {
-            ((MainActivity) getActivity()).updateAllPreviews();
-        }
+    @Override
+    protected String getKeyActionDoubleTap() {
+        return PrefsKeys.KEY_TOP_ACTION_DOUBLE_TAP;
     }
 
-    private void notifyConfigChanged() {
-        triggerPreviewUpdateInActivity();
-        Intent intent = new Intent("com.mahadi.gesturelauncher.CONFIG_CHANGED");
-        intent.setPackage(requireContext().getPackageName());
-        requireContext().sendBroadcast(intent);
+    @Override
+    protected String getKeyActionLongPress() {
+        return PrefsKeys.KEY_TOP_ACTION_LONG_PRESS;
     }
 
-    private void updateAllAppLabels() {
-        PackageManager pm = requireContext().getPackageManager();
-        String fallback = "com.android.chrome";
-
-        setAppLabel(pm, tvTopSingleTapApp, sharedPreferences.getString(MainActivity.KEY_TOP_PACKAGE_SINGLE_TAP, fallback));
-        setAppLabel(pm, tvTopDoubleTapApp, sharedPreferences.getString(MainActivity.KEY_TOP_PACKAGE_DOUBLE_TAP, fallback));
-        setAppLabel(pm, tvTopLongPressApp, sharedPreferences.getString(MainActivity.KEY_TOP_PACKAGE_LONG_PRESS, fallback));
+    @Override
+    protected String getKeyActionSwipeLeft() {
+        return PrefsKeys.KEY_TOP_ACTION_SWIPE_LEFT;
     }
 
-    private void setAppLabel(PackageManager pm, TextView tv, String packageName) {
-        if (tv == null) return;
-        try {
-            tv.setText(pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)) + "\n(" + packageName + ")");
-        } catch (Exception e) {
-            tv.setText("App: " + packageName);
-        }
+    @Override
+    protected String getKeyActionSwipeRight() {
+        return PrefsKeys.KEY_TOP_ACTION_SWIPE_RIGHT;
     }
 
-    private void openAppPickerDialog(final String preferenceKey) {
-        final Dialog dialog = new Dialog(requireContext());
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+    @Override
+    protected String getDefaultActionSingleTap() {
+        return "none_disabled";
+    }
 
-        LinearLayout rootLayout = new LinearLayout(requireContext());
-        rootLayout.setOrientation(LinearLayout.VERTICAL);
-        rootLayout.setBackgroundColor(Color.parseColor("#121824")); 
-        rootLayout.setPadding(32, 40, 32, 40);
+    @Override
+    protected String getDefaultActionDoubleTap() {
+        return "notifications";
+    }
 
-        TextView titleTv = new TextView(requireContext());
-        titleTv.setText("Choose Application Target");
-        titleTv.setTextColor(Color.WHITE);
-        titleTv.setTextSize(18);
-        titleTv.setPadding(0, 0, 0, 24);
-        titleTv.setTypeface(null, android.graphics.Typeface.BOLD);
-        rootLayout.addView(titleTv);
+    @Override
+    protected String getDefaultActionLongPress() {
+        return "none_disabled";
+    }
 
-        final ProgressBar progressBar = new ProgressBar(requireContext(), null, android.R.attr.progressBarStyleHorizontal);
-        progressBar.setIndeterminate(true);
-        rootLayout.addView(progressBar);
+    @Override
+    protected String getDefaultActionSwipeLeft() {
+        return "brightness_down";
+    }
 
-        final ListView listView = new ListView(requireContext());
-        listView.setDivider(new ColorDrawable(Color.parseColor("#243146")));
-        listView.setDividerHeight(1);
-        listView.setSelector(new ColorDrawable(Color.TRANSPARENT));
-        rootLayout.addView(listView);
+    @Override
+    protected String getDefaultActionSwipeRight() {
+        return "brightness_up";
+    }
 
-        dialog.setContentView(rootLayout);
-        dialog.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, (int) (getResources().getDisplayMetrics().heightPixels * 0.72));
-        dialog.getWindow().setGravity(Gravity.BOTTOM);
-        dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.parseColor("#121824")));
-        dialog.show();
+    @Override
+    protected String getKeyPackageSingleTap() {
+        return PrefsKeys.KEY_TOP_PACKAGE_SINGLE_TAP;
+    }
 
-        new Thread(() -> {
-            final java.util.ArrayList<MainActivity.AppInfo> apps = new java.util.ArrayList<>();
-            PackageManager pm = requireContext().getPackageManager();
-            Intent queryIntent = new Intent(Intent.ACTION_MAIN, null);
-            queryIntent.addCategory(Intent.CATEGORY_LAUNCHER);
-            List<ResolveInfo> resolves = pm.queryIntentActivities(queryIntent, 0);
+    @Override
+    protected String getKeyPackageDoubleTap() {
+        return PrefsKeys.KEY_TOP_PACKAGE_DOUBLE_TAP;
+    }
 
-            resolves.sort((r1, r2) -> r1.loadLabel(pm).toString().compareToIgnoreCase(r2.loadLabel(pm).toString()));
-
-            for (ResolveInfo ri : resolves) {
-                String name = ri.loadLabel(pm).toString();
-                String pkg = ri.activityInfo.packageName;
-                android.graphics.drawable.Drawable icon = ri.loadIcon(pm);
-                apps.add(new MainActivity.AppInfo(name, pkg, icon));
-            }
-
-            if (getActivity() == null) return;
-            getActivity().runOnUiThread(() -> {
-                progressBar.setVisibility(View.GONE);
-                listView.setAdapter(new android.widget.BaseAdapter() {
-                    @Override
-                    public int getCount() {
-                        return apps.size();
-                    }
-                    @Override
-                    public Object getItem(int position) {
-                        return apps.get(position);
-                    }
-                    @Override
-                    public long getItemId(int position) {
-                        return position;
-                    }
-                    @Override
-                    public View getView(int position, View convertView, ViewGroup parent) {
-                        if (convertView == null) {
-                            LinearLayout row = new LinearLayout(requireContext());
-                            row.setOrientation(LinearLayout.HORIZONTAL);
-                            row.setPadding(20, 24, 20, 24);
-                            row.setGravity(Gravity.CENTER_VERTICAL);
-
-                            android.widget.ImageView iv = new android.widget.ImageView(requireContext());
-                            LinearLayout.LayoutParams ivParams = new LinearLayout.LayoutParams(96, 96);
-                            ivParams.rightMargin = 28;
-                            iv.setLayoutParams(ivParams);
-                            row.addView(iv);
-
-                            LinearLayout txts = new LinearLayout(requireContext());
-                            txts.setOrientation(LinearLayout.VERTICAL);
-
-                            TextView nameTv = new TextView(requireContext());
-                            nameTv.setTextColor(Color.WHITE);
-                            nameTv.setTextSize(14);
-                            nameTv.setTypeface(null, android.graphics.Typeface.BOLD);
-                            txts.addView(nameTv);
-
-                            TextView pkgTv = new TextView(requireContext());
-                            pkgTv.setTextColor(Color.parseColor("#94A3B8"));
-                            pkgTv.setTextSize(11);
-                            txts.addView(pkgTv);
-
-                            row.addView(txts);
-                            convertView = row;
-                        }
-
-                        MainActivity.AppInfo info = apps.get(position);
-                        android.widget.ImageView iv = (android.widget.ImageView) ((ViewGroup) convertView).getChildAt(0);
-                        LinearLayout txts = (LinearLayout) ((ViewGroup) convertView).getChildAt(1);
-                        TextView nameTv = (TextView) txts.getChildAt(0);
-                        TextView pkgTv = (TextView) txts.getChildAt(1);
-
-                        iv.setImageDrawable(info.icon);
-                        nameTv.setText(info.label);
-                        pkgTv.setText(info.packageName);
-
-                        return convertView;
-                    }
-                });
-
-                listView.setOnItemClickListener((parent2, view2, position, id) -> {
-                    MainActivity.AppInfo select = apps.get(position);
-                    sharedPreferences.edit()
-                        .putString(preferenceKey, select.packageName)
-                        .apply();
-                    updateAllAppLabels();
-                    notifyConfigChanged();
-                    dialog.dismiss();
-                    Toast.makeText(requireContext(), "Assigned: " + select.label, Toast.LENGTH_SHORT).show();
-                });
-            });
-        }).start();
+    @Override
+    protected String getKeyPackageLongPress() {
+        return PrefsKeys.KEY_TOP_PACKAGE_LONG_PRESS;
     }
 }

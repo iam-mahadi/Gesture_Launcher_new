@@ -6,9 +6,12 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.util.Log;
 import android.widget.Toast;
 
 import org.lsposed.hiddenapibypass.HiddenApiBypass;
@@ -23,12 +26,15 @@ import java.lang.reflect.Method;
 public final class CircleToSearchHelper {
 
     public static final String GOOGLE_APP_PACKAGE = "com.google.android.googlequicksearchbox";
+    private static final String TAG = "CircleToSearchHelper";
 
     private static final int FLAG_SHOW_WITH_ASSIST = 1;
     private static final int FLAG_SHOW_WITH_SCREENSHOT = 2;
     private static final int FLAG_SHOW_SOURCE_ASSIST_GESTURE = 4;
     private static final int CTS_FLAGS =
             FLAG_SHOW_WITH_ASSIST | FLAG_SHOW_WITH_SCREENSHOT | FLAG_SHOW_SOURCE_ASSIST_GESTURE;
+
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
     private CircleToSearchHelper() {}
 
@@ -60,16 +66,20 @@ public final class CircleToSearchHelper {
             if (assistant != null && !assistant.isEmpty()) {
                 return assistant.contains(GOOGLE_APP_PACKAGE);
             }
+            return false;
         } catch (Exception ignored) {
             // Some OEMs may restrict reading Secure keys; do not block execution
+            return true;
         }
-        return true;
     }
 
     public static void ensureHiddenApiExemption() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             try {
-                HiddenApiBypass.addHiddenApiExemptions("");
+                HiddenApiBypass.addHiddenApiExemptions(
+                        "Landroid/os/ServiceManager;",
+                        "Lcom/android/internal/app/"
+                );
             } catch (Throwable ignored) {
             }
         }
@@ -80,11 +90,7 @@ public final class CircleToSearchHelper {
         if (context == null) return false;
 
         if (!isGoogleAppInstalled(context)) {
-            Toast.makeText(
-                    context,
-                    "Google app is required for Circle to Search",
-                    Toast.LENGTH_SHORT
-            ).show();
+            showToastOnMain(context, R.string.toast_cts_google_required, Toast.LENGTH_SHORT);
             return false;
         }
 
@@ -131,7 +137,7 @@ public final class CircleToSearchHelper {
             }
             return invoked;
         } catch (Throwable t) {
-            t.printStackTrace();
+            Log.w(TAG, "Failed to trigger Circle to Search", t);
             showAssistantFallbackToast(context);
             return false;
         }
@@ -161,7 +167,7 @@ public final class CircleToSearchHelper {
         } catch (NoSuchMethodException ignored) {
             // Try legacy 3-argument signature below
         } catch (Throwable t) {
-            t.printStackTrace();
+            Log.w(TAG, "showSessionFromSession (4-arg) invocation failed", t);
         }
 
         // Android 6-10 (API 23-29): showSessionFromSession(IBinder, Bundle, int)
@@ -178,7 +184,7 @@ public final class CircleToSearchHelper {
             }
             return true;
         } catch (Throwable t) {
-            t.printStackTrace();
+            Log.w(TAG, "showSessionFromSession (3-arg) invocation failed", t);
         }
 
         return false;
@@ -234,10 +240,15 @@ public final class CircleToSearchHelper {
     }
 
     private static void showAssistantFallbackToast(Context context) {
-        String message = isGoogleDefaultAssistant(context)
-                ? "Circle to Search could not start on this device"
-                : "Set Google as Default Digital Assistant for Circle to Search";
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show();
+        int messageRes = isGoogleDefaultAssistant(context)
+                ? R.string.toast_cts_start_failed
+                : R.string.toast_cts_set_default_assistant;
+        showToastOnMain(context, messageRes, Toast.LENGTH_LONG);
+    }
+
+    private static void showToastOnMain(Context context, int messageRes, int duration) {
+        final Context appContext = context.getApplicationContext();
+        MAIN_HANDLER.post(() -> Toast.makeText(appContext, messageRes, duration).show());
     }
 
     public static void openAssistantSettings(Context context) {
@@ -245,7 +256,13 @@ public final class CircleToSearchHelper {
             Intent intent = new Intent(Settings.ACTION_VOICE_INPUT_SETTINGS);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             context.startActivity(intent);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            try {
+                Intent fallback = new Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS);
+                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(fallback);
+            } catch (Exception ignored) {
+            }
         }
     }
 }

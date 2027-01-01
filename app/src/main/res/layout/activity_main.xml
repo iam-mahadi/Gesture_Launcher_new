@@ -83,7 +83,7 @@
                             android:background="?attr/selectableItemBackgroundBorderless"
                             android:scaleType="centerInside"
                             android:src="@drawable/ic_settings"
-                            android:contentDescription="Settings"
+                            android:contentDescription="@string/cd_settings"
                             app:tint="?attr/colorOnSurfaceVariant" />
                     </LinearLayout>
 
@@ -118,7 +118,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="System Master Trigger"
+                                    android:text="@string/master_trigger_title"
                                     android:textColor="?attr/colorOnSurface"
                                     android:textSize="15sp"
                                     android:textStyle="bold"/>
@@ -126,7 +126,7 @@
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="Enable or disable gesture interception"
+                                    android:text="@string/master_trigger_desc"
                                     android:textColor="?attr/colorOnSurfaceVariant"
                                     android:textSize="12sp"
                                     android:layout_marginTop="2dp" />
@@ -137,7 +137,8 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_alignParentEnd="true"
-                                android:layout_centerVertical="true" />
+                                android:layout_centerVertical="true"
+                                android:contentDescription="@string/master_trigger_desc" />
                         </RelativeLayout>
                     </com.google.android.material.card.MaterialCardView>
 
@@ -173,7 +174,8 @@
         android:layout_height="30dp"
         android:layout_alignParentTop="true"
         android:background="?attr/colorPrimary"
-        android:alpha="0.2" />
+        android:alpha="0.2"
+        android:importantForAccessibility="no" />
 
     <!-- Bottom Overlay Interceptor Bound Preview Block -->
     <View
@@ -182,7 +184,8 @@
         android:layout_height="30dp"
         android:layout_alignParentBottom="true"
         android:background="?attr/colorPrimary"
-        android:alpha="0.2" />
+        android:alpha="0.2"
+        android:importantForAccessibility="no" />
 
     <!-- Left Edge Overlay Interceptor Bound Preview Block -->
     <View
@@ -193,7 +196,8 @@
         android:layout_alignParentTop="true"
         android:background="?attr/colorPrimary"
         android:alpha="0.24"
-        android:visibility="gone" />
+        android:visibility="gone"
+        android:importantForAccessibility="no" />
 
     <!-- Right Edge Overlay Interceptor Bound Preview Block -->
     <View
@@ -204,6 +208,7 @@
         android:layout_alignParentTop="true"
         android:background="?attr/colorPrimary"
         android:alpha="0.24"
-        android:visibility="gone" />
+        android:visibility="gone"
+        android:importantForAccessibility="no" />
 
 </RelativeLayout>

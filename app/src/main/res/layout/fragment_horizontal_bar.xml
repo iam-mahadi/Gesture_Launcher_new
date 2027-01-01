@@ -38,22 +38,27 @@
                     android:layout_marginBottom="12dp">
 
                     <TextView
+                        android:id="@+id/tv_horizontal_interception_title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_alignParentStart="true"
+                        android:layout_toStartOf="@id/switch_horizontal_enabled"
+                        android:layout_marginEnd="12dp"
                         android:layout_centerVertical="true"
-                        android:text="TOP BAR INTERCEPTION"
+                        android:labelFor="@id/switch_horizontal_enabled"
+                        android:text="@string/section_bar_interception"
                         android:textColor="?attr/colorPrimary"
                         android:textSize="12sp"
                         android:textStyle="bold"
                         android:letterSpacing="0.08" />
 
                     <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/switch_top_enabled"
+                        android:id="@+id/switch_horizontal_enabled"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_alignParentEnd="true"
-                        android:layout_centerVertical="true" />
+                        android:layout_centerVertical="true"
+                        android:contentDescription="@string/cd_enable_bar_interception" />
                 </RelativeLayout>
 
                 <!-- Active Height Zone -->
@@ -69,29 +74,31 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Active Height Zone"
+                            android:labelFor="@id/sb_horizontal_threshold_height"
+                            android:text="@string/label_active_height_zone"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                         <TextView
-                            android:id="@+id/tv_top_threshold_height_label"
+                            android:id="@+id/tv_horizontal_threshold_height_label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
-                            android:text="2.0%"
+                            android:text="@string/default_percent_decimal"
                             android:textColor="?attr/colorPrimary"
                             android:textStyle="bold"
                             android:textSize="13sp" />
                     </RelativeLayout>
 
                     <com.google.android.material.slider.Slider
-                        android:id="@+id/sb_top_threshold_height"
+                        android:id="@+id/sb_horizontal_threshold_height"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:valueFrom="1.0"
                         android:valueTo="50.0"
                         android:value="20.0"
+                        android:stepSize="1.0"
                         app:trackHeight="10dp"
                         app:thumbRadius="11dp"
                         app:trackColorActive="?attr/colorPrimary"
@@ -115,29 +122,31 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Left Inset Margin"
+                            android:labelFor="@id/sb_horizontal_threshold_left"
+                            android:text="@string/label_left_inset_margin"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                         <TextView
-                            android:id="@+id/tv_top_threshold_left_label"
+                            android:id="@+id/tv_horizontal_threshold_left_label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
-                            android:text="0%"
+                            android:text="@string/default_percent_zero"
                             android:textColor="?attr/colorPrimary"
                             android:textStyle="bold"
                             android:textSize="13sp" />
                     </RelativeLayout>
 
                     <com.google.android.material.slider.Slider
-                        android:id="@+id/sb_top_threshold_left"
+                        android:id="@+id/sb_horizontal_threshold_left"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:valueFrom="0.0"
                         android:valueTo="49.0"
                         android:value="0.0"
+                        android:stepSize="1.0"
                         app:trackHeight="10dp"
                         app:thumbRadius="11dp"
                         app:trackColorActive="?attr/colorPrimary"
@@ -160,29 +169,31 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Right Inset Margin"
+                            android:labelFor="@id/sb_horizontal_threshold_right"
+                            android:text="@string/label_right_inset_margin"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                         <TextView
-                            android:id="@+id/tv_top_threshold_right_label"
+                            android:id="@+id/tv_horizontal_threshold_right_label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
-                            android:text="0%"
+                            android:text="@string/default_percent_zero"
                             android:textColor="?attr/colorPrimary"
                             android:textStyle="bold"
                             android:textSize="13sp" />
                     </RelativeLayout>
 
                     <com.google.android.material.slider.Slider
-                        android:id="@+id/sb_top_threshold_right"
+                        android:id="@+id/sb_horizontal_threshold_right"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:valueFrom="0.0"
                         android:valueTo="49.0"
                         android:value="0.0"
+                        android:stepSize="1.0"
                         app:trackHeight="10dp"
                         app:thumbRadius="11dp"
                         app:trackColorActive="?attr/colorPrimary"
@@ -196,7 +207,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- CARD 2: TOP GESTURE ROUTING -->
+        <!-- CARD 2: GESTURE ROUTING -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -214,9 +225,10 @@
                 android:padding="16dp">
 
                 <TextView
+                    android:id="@+id/tv_horizontal_routing_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="TOP GESTURE ROUTING"
+                    android:text="@string/section_gesture_routing"
                     android:textColor="?attr/colorPrimary"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -227,7 +239,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Single Tap"
+                    android:labelFor="@id/spin_horizontal_single_tap"
+                    android:text="@string/gesture_single_tap"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -240,15 +253,16 @@
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
 
                     <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                        android:id="@+id/spin_top_single_tap"
+                        android:id="@+id/spin_horizontal_single_tap"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="none"
+                        android:contentDescription="@string/cd_action_single_tap"
                         android:textColor="?attr/colorOnSurface" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <LinearLayout
-                    android:id="@+id/layout_top_single_tap_app"
+                    android:id="@+id/layout_horizontal_single_tap_app"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
@@ -256,24 +270,24 @@
                     android:gravity="center_vertical"
                     android:visibility="gone">
                     <TextView
-                        android:id="@+id/tv_top_single_tap_app"
+                        android:id="@+id/tv_horizontal_single_tap_app"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Select package..."
+                        android:text="@string/app_picker_placeholder"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_select_top_single_tap"
+                        android:id="@+id/btn_select_horizontal_single_tap"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         style="@style/Widget.Material3.Button.TonalButton"
-                        android:text="Choose"
+                        android:text="@string/action_choose"
                         android:textSize="12sp" />
                 </LinearLayout>
 
                 <LinearLayout
-                    android:id="@+id/layout_top_single_tap_runner"
+                    android:id="@+id/layout_horizontal_single_tap_runner"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
@@ -281,17 +295,17 @@
                     android:gravity="center_vertical"
                     android:visibility="gone">
                     <TextView
-                        android:id="@+id/tv_top_single_tap_runner_cmd"
+                        android:id="@+id/tv_horizontal_single_tap_runner_cmd"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:maxLines="2"
                         android:ellipsize="end"
-                        android:text="No command configured"
+                        android:text="@string/no_command_configured"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_edit_top_single_tap_runner"
+                        android:id="@+id/btn_edit_horizontal_single_tap_runner"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         style="@style/Widget.Material3.Button.TonalButton"
@@ -303,7 +317,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Double Tap"
+                    android:labelFor="@id/spin_horizontal_double_tap"
+                    android:text="@string/gesture_double_tap"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -316,15 +331,16 @@
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
 
                     <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                        android:id="@+id/spin_top_double_tap"
+                        android:id="@+id/spin_horizontal_double_tap"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="none"
+                        android:contentDescription="@string/cd_action_double_tap"
                         android:textColor="?attr/colorOnSurface" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <LinearLayout
-                    android:id="@+id/layout_top_double_tap_app"
+                    android:id="@+id/layout_horizontal_double_tap_app"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
@@ -332,24 +348,24 @@
                     android:gravity="center_vertical"
                     android:visibility="gone">
                     <TextView
-                        android:id="@+id/tv_top_double_tap_app"
+                        android:id="@+id/tv_horizontal_double_tap_app"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Select package..."
+                        android:text="@string/app_picker_placeholder"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_select_top_double_tap"
+                        android:id="@+id/btn_select_horizontal_double_tap"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         style="@style/Widget.Material3.Button.TonalButton"
-                        android:text="Choose"
+                        android:text="@string/action_choose"
                         android:textSize="12sp" />
                 </LinearLayout>
 
                 <LinearLayout
-                    android:id="@+id/layout_top_double_tap_runner"
+                    android:id="@+id/layout_horizontal_double_tap_runner"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
@@ -357,17 +373,17 @@
                     android:gravity="center_vertical"
                     android:visibility="gone">
                     <TextView
-                        android:id="@+id/tv_top_double_tap_runner_cmd"
+                        android:id="@+id/tv_horizontal_double_tap_runner_cmd"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:maxLines="2"
                         android:ellipsize="end"
-                        android:text="No command configured"
+                        android:text="@string/no_command_configured"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_edit_top_double_tap_runner"
+                        android:id="@+id/btn_edit_horizontal_double_tap_runner"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         style="@style/Widget.Material3.Button.TonalButton"
@@ -379,7 +395,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Long Press"
+                    android:labelFor="@id/spin_horizontal_long_press"
+                    android:text="@string/gesture_long_press"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -392,15 +409,16 @@
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
 
                     <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                        android:id="@+id/spin_top_long_press"
+                        android:id="@+id/spin_horizontal_long_press"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="none"
+                        android:contentDescription="@string/cd_action_long_press"
                         android:textColor="?attr/colorOnSurface" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <LinearLayout
-                    android:id="@+id/layout_top_long_press_app"
+                    android:id="@+id/layout_horizontal_long_press_app"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
@@ -408,24 +426,24 @@
                     android:gravity="center_vertical"
                     android:visibility="gone">
                     <TextView
-                        android:id="@+id/tv_top_long_press_app"
+                        android:id="@+id/tv_horizontal_long_press_app"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Select package..."
+                        android:text="@string/app_picker_placeholder"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_select_top_long_press"
+                        android:id="@+id/btn_select_horizontal_long_press"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         style="@style/Widget.Material3.Button.TonalButton"
-                        android:text="Choose"
+                        android:text="@string/action_choose"
                         android:textSize="12sp" />
                 </LinearLayout>
 
                 <LinearLayout
-                    android:id="@+id/layout_top_long_press_runner"
+                    android:id="@+id/layout_horizontal_long_press_runner"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
@@ -433,17 +451,17 @@
                     android:gravity="center_vertical"
                     android:visibility="gone">
                     <TextView
-                        android:id="@+id/tv_top_long_press_runner_cmd"
+                        android:id="@+id/tv_horizontal_long_press_runner_cmd"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:maxLines="2"
                         android:ellipsize="end"
-                        android:text="No command configured"
+                        android:text="@string/no_command_configured"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_edit_top_long_press_runner"
+                        android:id="@+id/btn_edit_horizontal_long_press_runner"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         style="@style/Widget.Material3.Button.TonalButton"
@@ -455,7 +473,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Swipe Left"
+                    android:labelFor="@id/spin_horizontal_swipe_left"
+                    android:text="@string/gesture_swipe_left"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -468,15 +487,16 @@
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
 
                     <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                        android:id="@+id/spin_top_swipe_left"
+                        android:id="@+id/spin_horizontal_swipe_left"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="none"
+                        android:contentDescription="@string/cd_action_swipe_left"
                         android:textColor="?attr/colorOnSurface" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <LinearLayout
-                    android:id="@+id/layout_top_swipe_left_runner"
+                    android:id="@+id/layout_horizontal_swipe_left_runner"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
@@ -484,17 +504,17 @@
                     android:gravity="center_vertical"
                     android:visibility="gone">
                     <TextView
-                        android:id="@+id/tv_top_swipe_left_runner_cmd"
+                        android:id="@+id/tv_horizontal_swipe_left_runner_cmd"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:maxLines="2"
                         android:ellipsize="end"
-                        android:text="No command configured"
+                        android:text="@string/no_command_configured"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_edit_top_swipe_left_runner"
+                        android:id="@+id/btn_edit_horizontal_swipe_left_runner"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         style="@style/Widget.Material3.Button.TonalButton"
@@ -506,7 +526,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Swipe Right"
+                    android:labelFor="@id/spin_horizontal_swipe_right"
+                    android:text="@string/gesture_swipe_right"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -518,15 +539,16 @@
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu">
 
                     <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                        android:id="@+id/spin_top_swipe_right"
+                        android:id="@+id/spin_horizontal_swipe_right"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="none"
+                        android:contentDescription="@string/cd_action_swipe_right"
                         android:textColor="?attr/colorOnSurface" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <LinearLayout
-                    android:id="@+id/layout_top_swipe_right_runner"
+                    android:id="@+id/layout_horizontal_swipe_right_runner"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
@@ -534,17 +556,17 @@
                     android:gravity="center_vertical"
                     android:visibility="gone">
                     <TextView
-                        android:id="@+id/tv_top_swipe_right_runner_cmd"
+                        android:id="@+id/tv_horizontal_swipe_right_runner_cmd"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:maxLines="2"
                         android:ellipsize="end"
-                        android:text="No command configured"
+                        android:text="@string/no_command_configured"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btn_edit_top_swipe_right_runner"
+                        android:id="@+id/btn_edit_horizontal_swipe_right_runner"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         style="@style/Widget.Material3.Button.TonalButton"
@@ -555,7 +577,7 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- CARD 3: TOP GESTURE RECOGNITION TIMINGS -->
+        <!-- CARD 3: GESTURE RECOGNITION TIMINGS -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -572,9 +594,10 @@
                 android:padding="16dp">
 
                 <TextView
+                    android:id="@+id/tv_horizontal_timing_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="TOP RECOGNITION TIMINGS"
+                    android:text="@string/section_recognition_timings"
                     android:textColor="?attr/colorPrimary"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -594,29 +617,31 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Single Tap Intercept Guard"
+                            android:labelFor="@id/sb_horizontal_delay_single_tap"
+                            android:text="@string/label_delay_single_tap"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                         <TextView
-                            android:id="@+id/tv_top_delay_single_tap_label"
+                            android:id="@+id/tv_horizontal_delay_single_tap_label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
-                            android:text="250ms"
+                            android:text="@string/default_delay_single_tap"
                             android:textColor="?attr/colorPrimary"
                             android:textStyle="bold"
                             android:textSize="13sp" />
                     </RelativeLayout>
 
                     <com.google.android.material.slider.Slider
-                        android:id="@+id/sb_top_delay_single_tap"
+                        android:id="@+id/sb_horizontal_delay_single_tap"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:valueFrom="0.0"
                         android:valueTo="350.0"
                         android:value="200.0"
+                        android:stepSize="1.0"
                         app:trackHeight="10dp"
                         app:thumbRadius="11dp"
                         app:trackColorActive="?attr/colorPrimary"
@@ -640,29 +665,31 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Double Tap Intercept Window"
+                            android:labelFor="@id/sb_horizontal_delay_double_tap_window"
+                            android:text="@string/label_delay_double_tap_window"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                         <TextView
-                            android:id="@+id/tv_top_delay_double_tap_window_label"
+                            android:id="@+id/tv_horizontal_delay_double_tap_window_label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
-                            android:text="300ms"
+                            android:text="@string/default_delay_double_tap"
                             android:textColor="?attr/colorPrimary"
                             android:textStyle="bold"
                             android:textSize="13sp" />
                     </RelativeLayout>
 
                     <com.google.android.material.slider.Slider
-                        android:id="@+id/sb_top_delay_double_tap_window"
+                        android:id="@+id/sb_horizontal_delay_double_tap_window"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:valueFrom="0.0"
                         android:valueTo="350.0"
                         android:value="150.0"
+                        android:stepSize="1.0"
                         app:trackHeight="10dp"
                         app:thumbRadius="11dp"
                         app:trackColorActive="?attr/colorPrimary"
@@ -685,29 +712,31 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Long Press Hold Threshold"
+                            android:labelFor="@id/sb_horizontal_delay_long_press"
+                            android:text="@string/label_delay_long_press"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                         <TextView
-                            android:id="@+id/tv_top_delay_long_press_label"
+                            android:id="@+id/tv_horizontal_delay_long_press_label"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
-                            android:text="500ms"
+                            android:text="@string/default_delay_long_press"
                             android:textColor="?attr/colorPrimary"
                             android:textStyle="bold"
                             android:textSize="13sp" />
                     </RelativeLayout>
 
                     <com.google.android.material.slider.Slider
-                        android:id="@+id/sb_top_delay_long_press"
+                        android:id="@+id/sb_horizontal_delay_long_press"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:valueFrom="0.0"
                         android:valueTo="1300.0"
                         android:value="300.0"
+                        android:stepSize="1.0"
                         app:trackHeight="10dp"
                         app:thumbRadius="11dp"
                         app:trackColorActive="?attr/colorPrimary"

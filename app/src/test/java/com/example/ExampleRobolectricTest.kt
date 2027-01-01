@@ -1,4 +1,4 @@
-package com.example
+package com.mahadi.gesturelauncher
 
 import android.content.Context
 import androidx.test.core.app.ActivityScenario
@@ -12,7 +12,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [36])
 class ExampleRobolectricTest {
 
   @Test

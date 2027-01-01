@@ -3,17 +3,17 @@
     <item
         android:id="@+id/nav_bottom_bar"
         android:icon="@drawable/ic_zone_bottom"
-        android:title="Bottom Bar" />
+        android:title="@string/nav_bottom_bar" />
     <item
         android:id="@+id/nav_top_bar"
         android:icon="@drawable/ic_zone_top"
-        android:title="Top Bar" />
+        android:title="@string/nav_top_bar" />
     <item
         android:id="@+id/nav_left_edge"
         android:icon="@drawable/ic_zone_left"
-        android:title="Left Edge" />
+        android:title="@string/nav_left_edge" />
     <item
         android:id="@+id/nav_right_edge"
         android:icon="@drawable/ic_zone_right"
-        android:title="Right Edge" />
+        android:title="@string/nav_right_edge" />
 </menu>

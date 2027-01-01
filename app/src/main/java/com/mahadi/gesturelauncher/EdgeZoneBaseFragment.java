@@ -1,25 +1,21 @@
 package com.mahadi.gesturelauncher;
 
-import android.app.Dialog;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.content.pm.ResolveInfo;
-import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
-import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
+import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.ListView;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -27,16 +23,19 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 
-import com.example.R;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.slider.Slider;
 
-import java.util.List;
 import java.util.Locale;
 
 public abstract class EdgeZoneBaseFragment extends Fragment {
 
+    private static final long DEBOUNCE_SAVE_MS = 200L;
+
     private SharedPreferences sharedPreferences;
+    private final Handler saveHandler = new Handler(Looper.getMainLooper());
+    private final Runnable pendingGeometrySave = this::saveGeometryAndNotify;
+    private final Runnable pendingTimingSave = this::saveTimingAndNotify;
 
     private MaterialSwitch switchEdgeEnabled;
     private Slider sbEdgeWidth;
@@ -86,37 +85,7 @@ public abstract class EdgeZoneBaseFragment extends Fragment {
     private Slider sbEdgeDelayDoubleTapWindow;
     private Slider sbEdgeDelayLongPress;
 
-    private final String[] actionsDisplay = {
-        "None (Disabled)",
-        "Launch App",
-        "Take Screenshot",
-        "Expand Notifications",
-        "Lock Screen",
-        "Increase Volume",
-        "Decrease Volume",
-        "Increase Brightness",
-        "Decrease Brightness",
-        "Toggle Auto-Rotation",
-        "Quick Note Pop-up",
-        "Circle to Search",
-        "Additional Runner"
-    };
-
-    private final String[] actionValues = {
-        "none_disabled",
-        "launch_app",
-        "screenshot",
-        "notifications",
-        "lock_screen",
-        "volume_up",
-        "volume_down",
-        "brightness_up",
-        "brightness_down",
-        "screen_rotation_toggle",
-        "quick_notes",
-        "circle_to_search",
-        ShizukuRunnerManager.ACTION_ADDITIONAL_RUNNER
-    };
+    private String[] actionsDisplay;
 
     protected abstract String getZoneId();
     protected abstract String getZoneDisplayName();
@@ -144,17 +113,22 @@ public abstract class EdgeZoneBaseFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_edge_zone, container, false);
 
-        sharedPreferences = requireContext().getSharedPreferences("GestureLauncherPrefs", Context.MODE_PRIVATE);
+        sharedPreferences = requireContext().getSharedPreferences(PrefsKeys.PREFS_NAME, Context.MODE_PRIVATE);
+        actionsDisplay = GestureActions.getDisplayNames(requireContext());
 
-        String upper = getZoneDisplayName().toUpperCase(Locale.US);
+        String displayName = getZoneDisplayName();
+        String upper = displayName.toUpperCase(Locale.getDefault());
         TextView tvInterceptionTitle = view.findViewById(R.id.tv_edge_interception_title);
         TextView tvRoutingTitle = view.findViewById(R.id.tv_edge_routing_title);
         TextView tvTimingTitle = view.findViewById(R.id.tv_edge_timing_title);
-        if (tvInterceptionTitle != null) tvInterceptionTitle.setText(upper + " INTERCEPTION");
-        if (tvRoutingTitle != null) tvRoutingTitle.setText(upper + " GESTURE ROUTING");
-        if (tvTimingTitle != null) tvTimingTitle.setText(upper + " RECOGNITION TIMINGS");
+        if (tvInterceptionTitle != null) tvInterceptionTitle.setText(getString(R.string.zone_interception_title_format, upper));
+        if (tvRoutingTitle != null) tvRoutingTitle.setText(getString(R.string.zone_routing_title_format, upper));
+        if (tvTimingTitle != null) tvTimingTitle.setText(getString(R.string.zone_timings_title_format, upper));
 
         switchEdgeEnabled = view.findViewById(R.id.switch_edge_enabled);
+        if (switchEdgeEnabled != null) {
+            switchEdgeEnabled.setContentDescription(getString(R.string.cd_enable_zone_interception_format, displayName));
+        }
         sbEdgeWidth = view.findViewById(R.id.sb_edge_width);
         sbEdgeVerticalOffset = view.findViewById(R.id.sb_edge_vertical_offset);
         sbEdgeTopInset = view.findViewById(R.id.sb_edge_top_inset);
@@ -223,23 +197,31 @@ public abstract class EdgeZoneBaseFragment extends Fragment {
         btnSelectDoubleTap.setOnClickListener(v -> openAppPickerDialog(getKeyPackageDoubleTap()));
         btnSelectLongPress.setOnClickListener(v -> openAppPickerDialog(getKeyPackageLongPress()));
 
-        btnEditSingleTapRunner.setOnClickListener(v -> openRunnerDialog("single_tap", "Single Tap"));
-        btnEditDoubleTapRunner.setOnClickListener(v -> openRunnerDialog("double_tap", "Double Tap"));
-        btnEditLongPressRunner.setOnClickListener(v -> openRunnerDialog("long_press", "Long Press"));
-        btnEditSwipeLeftRunner.setOnClickListener(v -> openRunnerDialog("swipe_left", "Swipe Left"));
-        btnEditSwipeRightRunner.setOnClickListener(v -> openRunnerDialog("swipe_right", "Swipe Right"));
-        btnEditSwipeUpRunner.setOnClickListener(v -> openRunnerDialog("swipe_up", "Swipe Up"));
-        btnEditSwipeDownRunner.setOnClickListener(v -> openRunnerDialog("swipe_down", "Swipe Down"));
+        btnEditSingleTapRunner.setOnClickListener(v -> openRunnerDialog("single_tap", getString(R.string.gesture_single_tap)));
+        btnEditDoubleTapRunner.setOnClickListener(v -> openRunnerDialog("double_tap", getString(R.string.gesture_double_tap)));
+        btnEditLongPressRunner.setOnClickListener(v -> openRunnerDialog("long_press", getString(R.string.gesture_long_press)));
+        btnEditSwipeLeftRunner.setOnClickListener(v -> openRunnerDialog("swipe_left", getString(R.string.gesture_swipe_left)));
+        btnEditSwipeRightRunner.setOnClickListener(v -> openRunnerDialog("swipe_right", getString(R.string.gesture_swipe_right)));
+        btnEditSwipeUpRunner.setOnClickListener(v -> openRunnerDialog("swipe_up", getString(R.string.gesture_swipe_up)));
+        btnEditSwipeDownRunner.setOnClickListener(v -> openRunnerDialog("swipe_down", getString(R.string.gesture_swipe_down)));
 
         return view;
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (spinEdgeSingleTap != null && sharedPreferences != null) {
+            setupSpinners();
+            applyAllSpinnerSelections();
+        }
+    }
+
     private void setupSpinners() {
-        android.widget.ArrayAdapter<String> spinnerAdapter = new android.widget.ArrayAdapter<>(
-                requireContext(),
-                R.layout.dropdown_item,
-                actionsDisplay
-        );
+        Context ctx = getContext();
+        if (ctx == null) return;
+        actionsDisplay = GestureActions.getDisplayNames(ctx);
+        ArrayAdapter<String> spinnerAdapter = GestureActions.createDropdownAdapter(ctx);
 
         spinEdgeSingleTap.setAdapter(spinnerAdapter);
         spinEdgeDoubleTap.setAdapter(spinnerAdapter);
@@ -250,9 +232,7 @@ public abstract class EdgeZoneBaseFragment extends Fragment {
         spinEdgeSwipeDown.setAdapter(spinnerAdapter);
     }
 
-    private void loadSettings() {
-        switchEdgeEnabled.setChecked(sharedPreferences.getBoolean(getKeyEnabled(), false));
-
+    private void applyAllSpinnerSelections() {
         setSpinnerSelection(spinEdgeSingleTap, sharedPreferences.getString(getKeyActionSingleTap(), "none_disabled"), layoutEdgeSingleTapApp, layoutEdgeSingleTapRunner);
         setSpinnerSelection(spinEdgeDoubleTap, sharedPreferences.getString(getKeyActionDoubleTap(), "none_disabled"), layoutEdgeDoubleTapApp, layoutEdgeDoubleTapRunner);
         setSpinnerSelection(spinEdgeLongPress, sharedPreferences.getString(getKeyActionLongPress(), "none_disabled"), layoutEdgeLongPressApp, layoutEdgeLongPressRunner);
@@ -260,23 +240,28 @@ public abstract class EdgeZoneBaseFragment extends Fragment {
         setSpinnerSelection(spinEdgeSwipeRight, sharedPreferences.getString(getKeyActionSwipeRight(), "none_disabled"), null, layoutEdgeSwipeRightRunner);
         setSpinnerSelection(spinEdgeSwipeUp, sharedPreferences.getString(getKeyActionSwipeUp(), "none_disabled"), null, layoutEdgeSwipeUpRunner);
         setSpinnerSelection(spinEdgeSwipeDown, sharedPreferences.getString(getKeyActionSwipeDown(), "none_disabled"), null, layoutEdgeSwipeDownRunner);
+    }
 
-        sbEdgeWidth.setValue(clampFloat(sharedPreferences.getInt(getKeyWidth(), 20), 1f, 50f));
-        sbEdgeVerticalOffset.setValue(clampFloat(sharedPreferences.getInt(getKeyVerticalOffset(), 0), -40f, 40f));
-        sbEdgeTopInset.setValue(clampFloat(sharedPreferences.getInt(getKeyTopInset(), 15), 0f, 45f));
-        sbEdgeBottomInset.setValue(clampFloat(sharedPreferences.getInt(getKeyBottomInset(), 15), 0f, 45f));
+    private void loadSettings() {
+        switchEdgeEnabled.setChecked(sharedPreferences.getBoolean(getKeyEnabled(), false));
+        applyAllSpinnerSelections();
+
+        sbEdgeWidth.setValue(SliderUtils.clampFloat(sharedPreferences.getInt(getKeyWidth(), 20), 1f, 50f));
+        sbEdgeVerticalOffset.setValue(SliderUtils.clampFloat(sharedPreferences.getInt(getKeyVerticalOffset(), 0), -40f, 40f));
+        sbEdgeTopInset.setValue(SliderUtils.clampFloat(sharedPreferences.getInt(getKeyTopInset(), 15), 0f, 45f));
+        sbEdgeBottomInset.setValue(SliderUtils.clampFloat(sharedPreferences.getInt(getKeyBottomInset(), 15), 0f, 45f));
 
         int delaySingleTapValue = sharedPreferences.getInt(getKeyDelaySingleTap(), 250);
         int delayDoubleTapWindowValue = sharedPreferences.getInt(getKeyDelayDoubleTapWindow(), 300);
         int delayLongPressValue = sharedPreferences.getInt(getKeyDelayLongPress(), 500);
 
-        sbEdgeDelaySingleTap.setValue((float) clampProgress(delaySingleTapValue - 50, 350));
-        sbEdgeDelayDoubleTapWindow.setValue((float) clampProgress(delayDoubleTapWindowValue - 150, 350));
-        sbEdgeDelayLongPress.setValue((float) clampProgress(delayLongPressValue - 200, 1300));
+        sbEdgeDelaySingleTap.setValue((float) SliderUtils.delayMsToProgress(delaySingleTapValue, SliderUtils.SINGLE_TAP_OFFSET_MS, SliderUtils.SINGLE_TAP_MAX_PROGRESS));
+        sbEdgeDelayDoubleTapWindow.setValue((float) SliderUtils.delayMsToProgress(delayDoubleTapWindowValue, SliderUtils.DOUBLE_TAP_WINDOW_OFFSET_MS, SliderUtils.DOUBLE_TAP_WINDOW_MAX_PROGRESS));
+        sbEdgeDelayLongPress.setValue((float) SliderUtils.delayMsToProgress(delayLongPressValue, SliderUtils.LONG_PRESS_OFFSET_MS, SliderUtils.LONG_PRESS_MAX_PROGRESS));
 
-        tvEdgeDelaySingleTapLabel.setText(delaySingleTapValue + "ms");
-        tvEdgeDelayDoubleTapWindowLabel.setText(delayDoubleTapWindowValue + "ms");
-        tvEdgeDelayLongPressLabel.setText(delayLongPressValue + "ms");
+        tvEdgeDelaySingleTapLabel.setText(getString(R.string.format_delay_ms, delaySingleTapValue));
+        tvEdgeDelayDoubleTapWindowLabel.setText(getString(R.string.format_delay_ms, delayDoubleTapWindowValue));
+        tvEdgeDelayLongPressLabel.setText(getString(R.string.format_delay_ms, delayLongPressValue));
 
         updateAllAppLabels();
         updateAllRunnerLabels();
@@ -284,7 +269,7 @@ public abstract class EdgeZoneBaseFragment extends Fragment {
     }
 
     private void setSpinnerSelection(AutoCompleteTextView view, String value, LinearLayout appLayout, LinearLayout runnerLayout) {
-        int index = getIndexInList(actionValues, value);
+        int index = GestureActions.indexOf(value);
         view.setText(actionsDisplay[index], false);
         if (appLayout != null) {
             appLayout.setVisibility("launch_app".equals(value) ? View.VISIBLE : View.GONE);
@@ -292,25 +277,6 @@ public abstract class EdgeZoneBaseFragment extends Fragment {
         if (runnerLayout != null) {
             runnerLayout.setVisibility(ShizukuRunnerManager.ACTION_ADDITIONAL_RUNNER.equals(value) ? View.VISIBLE : View.GONE);
         }
-    }
-
-    private float clampFloat(float value, float min, float max) {
-        if (value < min) return min;
-        if (value > max) return max;
-        return value;
-    }
-
-    private int clampProgress(int progress, int max) {
-        if (progress < 0) return 0;
-        if (progress > max) return max;
-        return progress;
-    }
-
-    private int getIndexInList(String[] arr, String val) {
-        for (int i = 0; i < arr.length; i++) {
-            if (arr[i].equals(val)) return i;
-        }
-        return 0;
     }
 
     private void setupListeners() {
@@ -325,13 +291,8 @@ public abstract class EdgeZoneBaseFragment extends Fragment {
 
             @Override
             public void onStopTrackingTouch(@NonNull Slider slider) {
-                sharedPreferences.edit()
-                        .putInt(getKeyWidth(), (int) sbEdgeWidth.getValue())
-                        .putInt(getKeyVerticalOffset(), (int) sbEdgeVerticalOffset.getValue())
-                        .putInt(getKeyTopInset(), (int) sbEdgeTopInset.getValue())
-                        .putInt(getKeyBottomInset(), (int) sbEdgeBottomInset.getValue())
-                        .apply();
-                notifyConfigChanged();
+                saveHandler.removeCallbacks(pendingGeometrySave);
+                saveGeometryAndNotify();
             }
         };
 
@@ -341,72 +302,130 @@ public abstract class EdgeZoneBaseFragment extends Fragment {
         sbEdgeBottomInset.addOnSliderTouchListener(geometryTouchListener);
 
         sbEdgeWidth.addOnChangeListener((slider, value, fromUser) -> {
-            if (value < 1.0f) {
-                slider.setValue(1.0f);
-            }
-            sharedPreferences.edit().putInt(getKeyWidth(), (int) slider.getValue()).apply();
             updateLabelTexts();
             triggerPreviewUpdateInActivity();
+            if (fromUser) {
+                scheduleGeometrySave();
+            }
         });
         sbEdgeVerticalOffset.addOnChangeListener((slider, value, fromUser) -> {
-            sharedPreferences.edit().putInt(getKeyVerticalOffset(), (int) value).apply();
             updateLabelTexts();
             triggerPreviewUpdateInActivity();
+            if (fromUser) {
+                scheduleGeometrySave();
+            }
         });
         sbEdgeTopInset.addOnChangeListener((slider, value, fromUser) -> {
-            sharedPreferences.edit().putInt(getKeyTopInset(), (int) value).apply();
             updateLabelTexts();
             triggerPreviewUpdateInActivity();
+            if (fromUser) {
+                scheduleGeometrySave();
+            }
         });
         sbEdgeBottomInset.addOnChangeListener((slider, value, fromUser) -> {
-            sharedPreferences.edit().putInt(getKeyBottomInset(), (int) value).apply();
             updateLabelTexts();
             triggerPreviewUpdateInActivity();
+            if (fromUser) {
+                scheduleGeometrySave();
+            }
         });
 
-        bindSpinnerListener(spinEdgeSingleTap, getKeyActionSingleTap(), layoutEdgeSingleTapApp, layoutEdgeSingleTapRunner, "single_tap", "Single Tap");
-        bindSpinnerListener(spinEdgeDoubleTap, getKeyActionDoubleTap(), layoutEdgeDoubleTapApp, layoutEdgeDoubleTapRunner, "double_tap", "Double Tap");
-        bindSpinnerListener(spinEdgeLongPress, getKeyActionLongPress(), layoutEdgeLongPressApp, layoutEdgeLongPressRunner, "long_press", "Long Press");
-        bindSpinnerListener(spinEdgeSwipeLeft, getKeyActionSwipeLeft(), null, layoutEdgeSwipeLeftRunner, "swipe_left", "Swipe Left");
-        bindSpinnerListener(spinEdgeSwipeRight, getKeyActionSwipeRight(), null, layoutEdgeSwipeRightRunner, "swipe_right", "Swipe Right");
-        bindSpinnerListener(spinEdgeSwipeUp, getKeyActionSwipeUp(), null, layoutEdgeSwipeUpRunner, "swipe_up", "Swipe Up");
-        bindSpinnerListener(spinEdgeSwipeDown, getKeyActionSwipeDown(), null, layoutEdgeSwipeDownRunner, "swipe_down", "Swipe Down");
+        bindSpinnerListener(spinEdgeSingleTap, getKeyActionSingleTap(), layoutEdgeSingleTapApp, layoutEdgeSingleTapRunner, "single_tap", getString(R.string.gesture_single_tap));
+        bindSpinnerListener(spinEdgeDoubleTap, getKeyActionDoubleTap(), layoutEdgeDoubleTapApp, layoutEdgeDoubleTapRunner, "double_tap", getString(R.string.gesture_double_tap));
+        bindSpinnerListener(spinEdgeLongPress, getKeyActionLongPress(), layoutEdgeLongPressApp, layoutEdgeLongPressRunner, "long_press", getString(R.string.gesture_long_press));
+        bindSpinnerListener(spinEdgeSwipeLeft, getKeyActionSwipeLeft(), null, layoutEdgeSwipeLeftRunner, "swipe_left", getString(R.string.gesture_swipe_left));
+        bindSpinnerListener(spinEdgeSwipeRight, getKeyActionSwipeRight(), null, layoutEdgeSwipeRightRunner, "swipe_right", getString(R.string.gesture_swipe_right));
+        bindSpinnerListener(spinEdgeSwipeUp, getKeyActionSwipeUp(), null, layoutEdgeSwipeUpRunner, "swipe_up", getString(R.string.gesture_swipe_up));
+        bindSpinnerListener(spinEdgeSwipeDown, getKeyActionSwipeDown(), null, layoutEdgeSwipeDownRunner, "swipe_down", getString(R.string.gesture_swipe_down));
 
-        sbEdgeDelaySingleTap.addOnChangeListener((slider, value, fromUser) ->
-                tvEdgeDelaySingleTapLabel.setText(((int) value + 50) + "ms"));
+        sbEdgeDelaySingleTap.addOnChangeListener((slider, value, fromUser) -> {
+            int ms = SliderUtils.progressToDelayMs((int) value, SliderUtils.SINGLE_TAP_OFFSET_MS, SliderUtils.SINGLE_TAP_MAX_PROGRESS);
+            tvEdgeDelaySingleTapLabel.setText(getString(R.string.format_delay_ms, ms));
+            if (fromUser) {
+                scheduleTimingSave();
+            }
+        });
         sbEdgeDelaySingleTap.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
             @Override
             public void onStartTrackingTouch(@NonNull Slider slider) {}
             @Override
             public void onStopTrackingTouch(@NonNull Slider slider) {
-                sharedPreferences.edit().putInt(getKeyDelaySingleTap(), (int) sbEdgeDelaySingleTap.getValue() + 50).apply();
-                notifyConfigChanged();
+                saveHandler.removeCallbacks(pendingTimingSave);
+                saveTimingAndNotify();
             }
         });
 
-        sbEdgeDelayDoubleTapWindow.addOnChangeListener((slider, value, fromUser) ->
-                tvEdgeDelayDoubleTapWindowLabel.setText(((int) value + 150) + "ms"));
+        sbEdgeDelayDoubleTapWindow.addOnChangeListener((slider, value, fromUser) -> {
+            int ms = SliderUtils.progressToDelayMs((int) value, SliderUtils.DOUBLE_TAP_WINDOW_OFFSET_MS, SliderUtils.DOUBLE_TAP_WINDOW_MAX_PROGRESS);
+            tvEdgeDelayDoubleTapWindowLabel.setText(getString(R.string.format_delay_ms, ms));
+            if (fromUser) {
+                scheduleTimingSave();
+            }
+        });
         sbEdgeDelayDoubleTapWindow.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
             @Override
             public void onStartTrackingTouch(@NonNull Slider slider) {}
             @Override
             public void onStopTrackingTouch(@NonNull Slider slider) {
-                sharedPreferences.edit().putInt(getKeyDelayDoubleTapWindow(), (int) sbEdgeDelayDoubleTapWindow.getValue() + 150).apply();
-                notifyConfigChanged();
+                saveHandler.removeCallbacks(pendingTimingSave);
+                saveTimingAndNotify();
             }
         });
 
-        sbEdgeDelayLongPress.addOnChangeListener((slider, value, fromUser) ->
-                tvEdgeDelayLongPressLabel.setText(((int) value + 200) + "ms"));
+        sbEdgeDelayLongPress.addOnChangeListener((slider, value, fromUser) -> {
+            int ms = SliderUtils.progressToDelayMs((int) value, SliderUtils.LONG_PRESS_OFFSET_MS, SliderUtils.LONG_PRESS_MAX_PROGRESS);
+            tvEdgeDelayLongPressLabel.setText(getString(R.string.format_delay_ms, ms));
+            if (fromUser) {
+                scheduleTimingSave();
+            }
+        });
         sbEdgeDelayLongPress.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
             @Override
             public void onStartTrackingTouch(@NonNull Slider slider) {}
             @Override
             public void onStopTrackingTouch(@NonNull Slider slider) {
-                sharedPreferences.edit().putInt(getKeyDelayLongPress(), (int) sbEdgeDelayLongPress.getValue() + 200).apply();
-                notifyConfigChanged();
+                saveHandler.removeCallbacks(pendingTimingSave);
+                saveTimingAndNotify();
             }
         });
+    }
+
+    @Override
+    public void onDestroyView() {
+        saveHandler.removeCallbacks(pendingGeometrySave);
+        saveHandler.removeCallbacks(pendingTimingSave);
+        super.onDestroyView();
+    }
+
+    private void scheduleGeometrySave() {
+        saveHandler.removeCallbacks(pendingGeometrySave);
+        saveHandler.postDelayed(pendingGeometrySave, DEBOUNCE_SAVE_MS);
+    }
+
+    private void scheduleTimingSave() {
+        saveHandler.removeCallbacks(pendingTimingSave);
+        saveHandler.postDelayed(pendingTimingSave, DEBOUNCE_SAVE_MS);
+    }
+
+    private void saveGeometryAndNotify() {
+        if (!isAdded() || sharedPreferences == null || sbEdgeWidth == null) return;
+        sharedPreferences.edit()
+                .putInt(getKeyWidth(), (int) sbEdgeWidth.getValue())
+                .putInt(getKeyVerticalOffset(), (int) sbEdgeVerticalOffset.getValue())
+                .putInt(getKeyTopInset(), (int) sbEdgeTopInset.getValue())
+                .putInt(getKeyBottomInset(), (int) sbEdgeBottomInset.getValue())
+                .apply();
+        notifyConfigChanged();
+    }
+
+    private void saveTimingAndNotify() {
+        if (!isAdded() || sharedPreferences == null || sbEdgeDelaySingleTap == null) return;
+        sharedPreferences.edit()
+                .putInt(getKeyDelaySingleTap(), SliderUtils.progressToDelayMs((int) sbEdgeDelaySingleTap.getValue(), SliderUtils.SINGLE_TAP_OFFSET_MS, SliderUtils.SINGLE_TAP_MAX_PROGRESS))
+                .putInt(getKeyDelayDoubleTapWindow(), SliderUtils.progressToDelayMs((int) sbEdgeDelayDoubleTapWindow.getValue(), SliderUtils.DOUBLE_TAP_WINDOW_OFFSET_MS, SliderUtils.DOUBLE_TAP_WINDOW_MAX_PROGRESS))
+                .putInt(getKeyDelayLongPress(), SliderUtils.progressToDelayMs((int) sbEdgeDelayLongPress.getValue(), SliderUtils.LONG_PRESS_OFFSET_MS, SliderUtils.LONG_PRESS_MAX_PROGRESS))
+                .apply();
+        notifyConfigChanged();
     }
 
     private void bindSpinnerListener(
@@ -418,7 +437,7 @@ public abstract class EdgeZoneBaseFragment extends Fragment {
             String gestureLabel
     ) {
         view.setOnItemClickListener((parent, v, pos, id) -> {
-            String val = actionValues[pos];
+            String val = GestureActions.valueAt(pos);
             sharedPreferences.edit().putString(prefKey, val).apply();
             if (appLayout != null) {
                 appLayout.setVisibility("launch_app".equals(val) ? View.VISIBLE : View.GONE);
@@ -428,7 +447,9 @@ public abstract class EdgeZoneBaseFragment extends Fragment {
             }
             notifyConfigChanged();
             if ("brightness_up".equals(val) || "brightness_down".equals(val)) {
-                checkAndRequestWriteSettingsPermission();
+                checkAndRequestWriteSettingsPermission(R.string.toast_write_settings_brightness);
+            } else if ("screen_rotation_toggle".equals(val)) {
+                checkAndRequestWriteSettingsPermission(R.string.toast_write_settings_rotation);
             } else if ("circle_to_search".equals(val)) {
                 checkCircleToSearchRequirements();
             } else if (ShizukuRunnerManager.ACTION_ADDITIONAL_RUNNER.equals(val)) {
@@ -442,7 +463,7 @@ public abstract class EdgeZoneBaseFragment extends Fragment {
                 requireContext(),
                 getZoneId(),
                 gestureKey,
-                getZoneDisplayName() + " • " + gestureLabel,
+                getString(R.string.zone_gesture_label_format, getZoneDisplayName(), gestureLabel),
                 this::updateAllRunnerLabels
         );
     }
@@ -460,26 +481,32 @@ public abstract class EdgeZoneBaseFragment extends Fragment {
     private void setRunnerLabel(TextView tv, String gestureKey) {
         if (tv == null) return;
         String cmd = ShizukuRunnerManager.getSavedCommand(requireContext(), getZoneId(), gestureKey).trim();
-        tv.setText(cmd.isEmpty() ? "No command configured" : cmd);
+        tv.setText(cmd.isEmpty() ? getString(R.string.no_command_configured) : cmd);
     }
 
     private void checkCircleToSearchRequirements() {
         Context ctx = requireContext();
         if (!CircleToSearchHelper.isGoogleAppInstalled(ctx)) {
-            Toast.makeText(ctx, "Google app is required for Circle to Search.", Toast.LENGTH_LONG).show();
+            Toast.makeText(ctx, R.string.toast_cts_google_required, Toast.LENGTH_LONG).show();
         } else if (!CircleToSearchHelper.isGoogleDefaultAssistant(ctx)) {
-            Toast.makeText(ctx, "Set Google as Default Digital Assistant for Circle to Search.", Toast.LENGTH_LONG).show();
+            Toast.makeText(ctx, R.string.toast_cts_set_default_assistant, Toast.LENGTH_LONG).show();
             CircleToSearchHelper.openAssistantSettings(ctx);
         }
     }
 
-    private void checkAndRequestWriteSettingsPermission() {
+    private void checkAndRequestWriteSettingsPermission(int messageRes) {
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-            if (!Settings.System.canWrite(requireContext())) {
+            Context ctx = getContext();
+            if (ctx == null) return;
+            if (!Settings.System.canWrite(ctx)) {
                 Intent intent = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS);
-                intent.setData(android.net.Uri.parse("package:" + requireContext().getPackageName()));
-                startActivity(intent);
-                Toast.makeText(requireContext(), "Please grant System Write Settings permission to adjust brightness.", Toast.LENGTH_LONG).show();
+                intent.setData(android.net.Uri.parse("package:" + ctx.getPackageName()));
+                try {
+                    startActivity(intent);
+                    Toast.makeText(ctx, messageRes, Toast.LENGTH_LONG).show();
+                } catch (ActivityNotFoundException e) {
+                    Toast.makeText(ctx, R.string.toast_unable_to_open_settings, Toast.LENGTH_SHORT).show();
+                }
             }
         }
     }
@@ -490,10 +517,13 @@ public abstract class EdgeZoneBaseFragment extends Fragment {
         int edgeTopInset = (int) sbEdgeTopInset.getValue();
         int edgeBottomInset = (int) sbEdgeBottomInset.getValue();
 
-        tvEdgeWidthLabel.setText(String.format(Locale.US, "%.1f%%", edgeWidth / 10.0));
-        tvEdgeVerticalOffsetLabel.setText((edgeOffset > 0 ? "+" : "") + edgeOffset + "%");
-        tvEdgeTopInsetLabel.setText(edgeTopInset + "%");
-        tvEdgeBottomInsetLabel.setText(edgeBottomInset + "%");
+        tvEdgeWidthLabel.setText(getString(R.string.format_percent_decimal, edgeWidth / 10.0));
+        tvEdgeVerticalOffsetLabel.setText(getString(
+                edgeOffset > 0 ? R.string.format_percent_signed_int : R.string.format_percent_int,
+                edgeOffset
+        ));
+        tvEdgeTopInsetLabel.setText(getString(R.string.format_percent_int, edgeTopInset));
+        tvEdgeBottomInsetLabel.setText(getString(R.string.format_percent_int, edgeBottomInset));
     }
 
     private void triggerPreviewUpdateInActivity() {
@@ -504,9 +534,11 @@ public abstract class EdgeZoneBaseFragment extends Fragment {
 
     private void notifyConfigChanged() {
         triggerPreviewUpdateInActivity();
-        Intent intent = new Intent("com.mahadi.gesturelauncher.CONFIG_CHANGED");
-        intent.setPackage(requireContext().getPackageName());
-        requireContext().sendBroadcast(intent);
+        Context ctx = getContext();
+        if (ctx == null) return;
+        Intent intent = new Intent(PrefsKeys.ACTION_CONFIG_CHANGED);
+        intent.setPackage(ctx.getPackageName());
+        ctx.sendBroadcast(intent);
     }
 
     private void updateAllAppLabels() {
@@ -521,134 +553,22 @@ public abstract class EdgeZoneBaseFragment extends Fragment {
     private void setAppLabel(PackageManager pm, TextView tv, String packageName) {
         if (tv == null) return;
         try {
-            tv.setText(pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)) + "\n(" + packageName + ")");
+            CharSequence label = pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0));
+            tv.setText(getString(R.string.app_label_with_package_format, label, packageName));
         } catch (Exception e) {
-            tv.setText("App: " + packageName);
+            tv.setText(getString(R.string.app_label_fallback_format, packageName));
         }
     }
 
     private void openAppPickerDialog(final String preferenceKey) {
-        final Dialog dialog = new Dialog(requireContext());
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-
-        LinearLayout rootLayout = new LinearLayout(requireContext());
-        rootLayout.setOrientation(LinearLayout.VERTICAL);
-        rootLayout.setBackgroundColor(Color.parseColor("#121824"));
-        rootLayout.setPadding(32, 40, 32, 40);
-
-        TextView titleTv = new TextView(requireContext());
-        titleTv.setText("Choose Application Target");
-        titleTv.setTextColor(Color.WHITE);
-        titleTv.setTextSize(18);
-        titleTv.setPadding(0, 0, 0, 24);
-        titleTv.setTypeface(null, android.graphics.Typeface.BOLD);
-        rootLayout.addView(titleTv);
-
-        final ProgressBar progressBar = new ProgressBar(requireContext(), null, android.R.attr.progressBarStyleHorizontal);
-        progressBar.setIndeterminate(true);
-        rootLayout.addView(progressBar);
-
-        final ListView listView = new ListView(requireContext());
-        listView.setDivider(new ColorDrawable(Color.parseColor("#243146")));
-        listView.setDividerHeight(1);
-        listView.setSelector(new ColorDrawable(Color.TRANSPARENT));
-        rootLayout.addView(listView);
-
-        dialog.setContentView(rootLayout);
-        dialog.getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT, (int) (getResources().getDisplayMetrics().heightPixels * 0.72));
-        dialog.getWindow().setGravity(Gravity.BOTTOM);
-        dialog.getWindow().setBackgroundDrawable(new ColorDrawable(Color.parseColor("#121824")));
-        dialog.show();
-
-        new Thread(() -> {
-            final java.util.ArrayList<MainActivity.AppInfo> apps = new java.util.ArrayList<>();
-            PackageManager pm = requireContext().getPackageManager();
-            Intent queryIntent = new Intent(Intent.ACTION_MAIN, null);
-            queryIntent.addCategory(Intent.CATEGORY_LAUNCHER);
-            List<ResolveInfo> resolves = pm.queryIntentActivities(queryIntent, 0);
-
-            resolves.sort((r1, r2) -> r1.loadLabel(pm).toString().compareToIgnoreCase(r2.loadLabel(pm).toString()));
-
-            for (ResolveInfo ri : resolves) {
-                String name = ri.loadLabel(pm).toString();
-                String pkg = ri.activityInfo.packageName;
-                android.graphics.drawable.Drawable icon = ri.loadIcon(pm);
-                apps.add(new MainActivity.AppInfo(name, pkg, icon));
-            }
-
-            if (getActivity() == null) return;
-            getActivity().runOnUiThread(() -> {
-                progressBar.setVisibility(View.GONE);
-                listView.setAdapter(new android.widget.BaseAdapter() {
-                    @Override
-                    public int getCount() {
-                        return apps.size();
-                    }
-                    @Override
-                    public Object getItem(int position) {
-                        return apps.get(position);
-                    }
-                    @Override
-                    public long getItemId(int position) {
-                        return position;
-                    }
-                    @Override
-                    public View getView(int position, View convertView, ViewGroup parent) {
-                        if (convertView == null) {
-                            LinearLayout row = new LinearLayout(requireContext());
-                            row.setOrientation(LinearLayout.HORIZONTAL);
-                            row.setPadding(20, 24, 20, 24);
-                            row.setGravity(Gravity.CENTER_VERTICAL);
-
-                            android.widget.ImageView iv = new android.widget.ImageView(requireContext());
-                            LinearLayout.LayoutParams ivParams = new LinearLayout.LayoutParams(96, 96);
-                            ivParams.rightMargin = 28;
-                            iv.setLayoutParams(ivParams);
-                            row.addView(iv);
-
-                            LinearLayout txts = new LinearLayout(requireContext());
-                            txts.setOrientation(LinearLayout.VERTICAL);
-
-                            TextView nameTv = new TextView(requireContext());
-                            nameTv.setTextColor(Color.WHITE);
-                            nameTv.setTextSize(14);
-                            nameTv.setTypeface(null, android.graphics.Typeface.BOLD);
-                            txts.addView(nameTv);
-
-                            TextView pkgTv = new TextView(requireContext());
-                            pkgTv.setTextColor(Color.parseColor("#94A3B8"));
-                            pkgTv.setTextSize(11);
-                            txts.addView(pkgTv);
-
-                            row.addView(txts);
-                            convertView = row;
-                        }
-
-                        MainActivity.AppInfo info = apps.get(position);
-                        android.widget.ImageView iv = (android.widget.ImageView) ((ViewGroup) convertView).getChildAt(0);
-                        LinearLayout txts = (LinearLayout) ((ViewGroup) convertView).getChildAt(1);
-                        TextView nameTv = (TextView) txts.getChildAt(0);
-                        TextView pkgTv = (TextView) txts.getChildAt(1);
-
-                        iv.setImageDrawable(info.icon);
-                        nameTv.setText(info.label);
-                        pkgTv.setText(info.packageName);
-
-                        return convertView;
-                    }
-                });
-
-                listView.setOnItemClickListener((parent2, view2, position, id) -> {
-                    MainActivity.AppInfo select = apps.get(position);
-                    sharedPreferences.edit()
-                            .putString(preferenceKey, select.packageName)
-                            .apply();
-                    updateAllAppLabels();
-                    notifyConfigChanged();
-                    dialog.dismiss();
-                    Toast.makeText(requireContext(), "Assigned: " + select.label, Toast.LENGTH_SHORT).show();
-                });
-            });
-        }).start();
+        AppPickerDialogHelper.show(this, select -> {
+            if (!isAdded()) return;
+            sharedPreferences.edit()
+                    .putString(preferenceKey, select.packageName)
+                    .apply();
+            updateAllAppLabels();
+            notifyConfigChanged();
+            Toast.makeText(requireContext(), getString(R.string.toast_app_assigned, select.label), Toast.LENGTH_SHORT).show();
+        });
     }
 }

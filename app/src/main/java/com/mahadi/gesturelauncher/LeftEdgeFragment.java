@@ -9,7 +9,7 @@ public class LeftEdgeFragment extends EdgeZoneBaseFragment {
 
     @Override
     protected String getZoneDisplayName() {
-        return "Left Edge";
+        return getString(R.string.nav_left_edge);
     }
 
     @Override

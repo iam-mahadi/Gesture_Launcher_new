@@ -1,5 +1,6 @@
 package com.mahadi.gesturelauncher;
 
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -19,17 +20,22 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
 
-import com.example.R;
 import com.google.android.material.button.MaterialButton;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.materialswitch.MaterialSwitch;
 
 import rikka.shizuku.Shizuku;
 
 public class GlobalSettingsFragment extends Fragment {
 
-    private static final String PREFS_NAME = "GestureLauncherPrefs";
+    private static final String PREFS_NAME = PrefsKeys.PREFS_NAME;
     private static final int REQUEST_CODE_SHIZUKU = 2001;
 
     private SharedPreferences sharedPreferences;
@@ -52,36 +58,42 @@ public class GlobalSettingsFragment extends Fragment {
 
     private final Shizuku.OnRequestPermissionResultListener shizukuPermissionListener =
             (requestCode, grantResult) -> {
-                if (requestCode == REQUEST_CODE_SHIZUKU && isAdded()) {
-                    boolean granted = grantResult == PackageManager.PERMISSION_GRANTED;
-                    requireActivity().runOnUiThread(() -> {
-                        updateShizukuStatusUi(granted);
-                        if (granted) {
+                if (requestCode == REQUEST_CODE_SHIZUKU) {
+                    FragmentActivity act = getActivity();
+                    if (act != null && isAdded()) {
+                        boolean granted = grantResult == PackageManager.PERMISSION_GRANTED;
+                        act.runOnUiThread(() -> {
+                            if (!isAdded()) return;
+                            updateShizukuStatusUi(granted);
                             Toast.makeText(
-                                    requireContext(),
-                                    "Permission Granted",
+                                    act,
+                                    granted ? R.string.shizuku_permission_granted : R.string.shizuku_permission_denied,
                                     Toast.LENGTH_SHORT
                             ).show();
-                        } else {
-                            Toast.makeText(
-                                    requireContext(),
-                                    "Shizuku permission denied",
-                                    Toast.LENGTH_SHORT
-                            ).show();
-                        }
-                    });
+                        });
+                    }
                 }
             };
 
     private final Shizuku.OnBinderReceivedListener shizukuBinderReceivedListener = () -> {
-        if (isAdded()) {
-            requireActivity().runOnUiThread(this::refreshShizukuStatus);
+        FragmentActivity act = getActivity();
+        if (act != null && isAdded()) {
+            act.runOnUiThread(() -> {
+                if (isAdded()) {
+                    refreshShizukuStatus();
+                }
+            });
         }
     };
 
     private final Shizuku.OnBinderDeadListener shizukuBinderDeadListener = () -> {
-        if (isAdded()) {
-            requireActivity().runOnUiThread(() -> updateShizukuStatusUi(false));
+        FragmentActivity act = getActivity();
+        if (act != null && isAdded()) {
+            act.runOnUiThread(() -> {
+                if (isAdded()) {
+                    updateShizukuStatusUi(false);
+                }
+            });
         }
     };
 
@@ -89,6 +101,28 @@ public class GlobalSettingsFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.fragment_global_settings, container, false);
+
+        View scrollView = view.findViewById(R.id.global_settings_scroll_view);
+        if (scrollView != null) {
+            final int initLeft = scrollView.getPaddingLeft();
+            final int initTop = scrollView.getPaddingTop();
+            final int initRight = scrollView.getPaddingRight();
+            final int initBottom = scrollView.getPaddingBottom();
+
+            ViewCompat.setOnApplyWindowInsetsListener(scrollView, (v, insets) -> {
+                Insets bars = insets.getInsets(
+                        WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+                );
+                v.setPadding(
+                        initLeft + bars.left,
+                        initTop,
+                        initRight + bars.right,
+                        initBottom + bars.bottom
+                );
+                return WindowInsetsCompat.CONSUMED;
+            });
+            ViewCompat.requestApplyInsets(scrollView);
+        }
 
         sharedPreferences = requireContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
 
@@ -143,28 +177,37 @@ public class GlobalSettingsFragment extends Fragment {
                 // Strictly NO package check beforehand:
                 // Directly invoke Shizuku.requestPermission on click.
                 try {
-                    if (Shizuku.isPreV11()) {
-                        if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
-                            updateShizukuStatusUi(true);
-                            Toast.makeText(requireContext(), "Permission Granted", Toast.LENGTH_SHORT).show();
-                            return;
-                        }
-                    } else if (Shizuku.pingBinder()) {
-                        if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
-                            updateShizukuStatusUi(true);
-                            Toast.makeText(requireContext(), "Permission Granted", Toast.LENGTH_SHORT).show();
-                            return;
-                        }
+                    if (!ShizukuRunnerManager.isShizukuAvailable()) {
+                        updateShizukuStatusUi(false);
+                        Toast.makeText(
+                                requireContext(),
+                                R.string.toast_runner_service_not_running,
+                                Toast.LENGTH_SHORT
+                        ).show();
+                        return;
                     }
-                } catch (Throwable ignored) {
+                    if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
+                        updateShizukuStatusUi(true);
+                        Toast.makeText(requireContext(), R.string.shizuku_permission_granted, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                } catch (Throwable t) {
+                    updateShizukuStatusUi(false);
+                    Toast.makeText(
+                            requireContext(),
+                            R.string.toast_runner_service_not_running,
+                            Toast.LENGTH_SHORT
+                    ).show();
+                    return;
                 }
 
                 try {
                     Shizuku.requestPermission(REQUEST_CODE_SHIZUKU);
                 } catch (Throwable t) {
+                    String err = t.getMessage() != null ? t.getMessage() : getString(R.string.shizuku_unable_to_request);
                     Toast.makeText(
                             requireContext(),
-                            "Shizuku: " + (t.getMessage() != null ? t.getMessage() : "Unable to request permission"),
+                            getString(R.string.toast_shizuku_error_format, err),
                             Toast.LENGTH_SHORT
                     ).show();
                 }
@@ -175,9 +218,7 @@ public class GlobalSettingsFragment extends Fragment {
     private void refreshShizukuStatus() {
         boolean granted = false;
         try {
-            if (Shizuku.isPreV11()) {
-                granted = Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
-            } else if (Shizuku.pingBinder()) {
+            if (ShizukuRunnerManager.isShizukuAvailable()) {
                 granted = Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED;
             }
         } catch (Throwable ignored) {
@@ -198,14 +239,15 @@ public class GlobalSettingsFragment extends Fragment {
         badgeBg.setCornerRadius(999f * density);
 
         if (granted) {
-            int green = 0xFF10B981;
-            int greenTintBg = 0x1F10B981;
-            dotDrawable.setColor(green);
-            badgeBg.setColor(greenTintBg);
-            badgeBg.setStroke(Math.max(1, Math.round(1f * density)), 0x5510B981);
+            int activeColor = ContextCompat.getColor(requireContext(), R.color.status_active);
+            int activeBg = ContextCompat.getColor(requireContext(), R.color.status_active_bg);
+            int activeStroke = ContextCompat.getColor(requireContext(), R.color.status_active_stroke);
+            dotDrawable.setColor(activeColor);
+            badgeBg.setColor(activeBg);
+            badgeBg.setStroke(Math.max(1, Math.round(1f * density)), activeStroke);
 
             statusShizukuText.setText(R.string.shizuku_permission_granted);
-            statusShizukuText.setTextColor(green);
+            statusShizukuText.setTextColor(activeColor);
         } else {
             int muted = resolveThemeColor(com.google.android.material.R.attr.colorOnSurfaceVariant);
             int outline = resolveThemeColor(com.google.android.material.R.attr.colorOutlineVariant);
@@ -230,8 +272,8 @@ public class GlobalSettingsFragment extends Fragment {
     }
 
     private void loadThemePreferences() {
-        boolean autoMode = sharedPreferences.getBoolean("theme_auto", false);
-        boolean darkTheme = sharedPreferences.getBoolean("dark_theme", true);
+        boolean autoMode = sharedPreferences.getBoolean(PrefsKeys.KEY_THEME_AUTO, false);
+        boolean darkTheme = sharedPreferences.getBoolean(PrefsKeys.KEY_DARK_THEME, true);
 
         if (switchThemeAuto != null) {
             switchThemeAuto.setChecked(autoMode);
@@ -240,25 +282,23 @@ public class GlobalSettingsFragment extends Fragment {
             switchThemeDark.setChecked(darkTheme);
             switchThemeDark.setEnabled(!autoMode);
         }
-
-        updateAppNightMode(autoMode, darkTheme);
     }
 
     private void setupThemeListeners() {
         if (switchThemeAuto != null) {
             switchThemeAuto.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                sharedPreferences.edit().putBoolean("theme_auto", isChecked).apply();
+                sharedPreferences.edit().putBoolean(PrefsKeys.KEY_THEME_AUTO, isChecked).apply();
                 if (switchThemeDark != null) {
                     switchThemeDark.setEnabled(!isChecked);
                 }
-                boolean currentDark = sharedPreferences.getBoolean("dark_theme", true);
+                boolean currentDark = sharedPreferences.getBoolean(PrefsKeys.KEY_DARK_THEME, true);
                 updateAppNightMode(isChecked, currentDark);
             });
         }
 
         if (switchThemeDark != null) {
             switchThemeDark.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                sharedPreferences.edit().putBoolean("dark_theme", isChecked).apply();
+                sharedPreferences.edit().putBoolean(PrefsKeys.KEY_DARK_THEME, isChecked).apply();
                 updateAppNightMode(false, isChecked);
             });
         }
@@ -266,10 +306,7 @@ public class GlobalSettingsFragment extends Fragment {
 
     private void setupPermissionListeners() {
         if (btnAccessibility != null) {
-            btnAccessibility.setOnClickListener(v -> {
-                Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
-                startActivity(intent);
-            });
+            btnAccessibility.setOnClickListener(v -> showAccessibilityDisclosureDialog());
         }
 
         if (btnOverlay != null) {
@@ -277,82 +314,101 @@ public class GlobalSettingsFragment extends Fragment {
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
                     Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                             Uri.parse("package:" + requireContext().getPackageName()));
-                    startActivity(intent);
+                    safeStartActivity(intent);
                 } else {
-                    Toast.makeText(requireContext(), "Overlay permission allowed already", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(requireContext(), R.string.toast_overlay_already_allowed, Toast.LENGTH_SHORT).show();
                 }
             });
         }
 
         if (btnBattery != null) {
             btnBattery.setOnClickListener(v -> {
-                BatteryOptimizationUtil.requestIgnoreBatteryOptimizations(requireContext());
+                Context ctx = requireContext();
+                if (BatteryOptimizationUtil.isIgnoringBatteryOptimizations(ctx)) {
+                    safeStartActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                } else {
+                    BatteryOptimizationUtil.requestIgnoreBatteryOptimizations(ctx);
+                }
             });
         }
     }
 
+    private void showAccessibilityDisclosureDialog() {
+        Context ctx = getContext();
+        if (ctx == null || !isAdded()) return;
+        new MaterialAlertDialogBuilder(ctx)
+                .setTitle(R.string.accessibility_disclosure_title)
+                .setMessage(R.string.accessibility_disclosure_message)
+                .setPositiveButton(R.string.accessibility_disclosure_agree, (dialog, which) -> {
+                    Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                    safeStartActivity(intent);
+                })
+                .setNegativeButton(R.string.accessibility_disclosure_decline, null)
+                .show();
+    }
+
+    private void safeStartActivity(Intent intent) {
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            if (isAdded()) {
+                Toast.makeText(requireContext(), R.string.toast_unable_to_open_settings, Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
     private void updatePermissionStatus() {
+        int activeColor = ContextCompat.getColor(requireContext(), R.color.status_active);
+        int inactiveColor = ContextCompat.getColor(requireContext(), R.color.status_inactive);
+
         if (tvAccessibilityStatus != null && btnAccessibility != null) {
             boolean active = isAccessibilityServiceEnabled();
             if (active) {
-                tvAccessibilityStatus.setText("Enabled");
-                tvAccessibilityStatus.setTextColor(0xFF10B981);
-                btnAccessibility.setEnabled(false);
-                btnAccessibility.setText("Active");
-            } else {
-                tvAccessibilityStatus.setText("Disabled");
-                tvAccessibilityStatus.setTextColor(0xFFEF4444);
+                tvAccessibilityStatus.setText(R.string.status_enabled);
+                tvAccessibilityStatus.setTextColor(activeColor);
                 btnAccessibility.setEnabled(true);
-                btnAccessibility.setText("Enable Accessibility Service");
+                btnAccessibility.setText(R.string.perm_manage_btn);
+            } else {
+                tvAccessibilityStatus.setText(R.string.status_disabled);
+                tvAccessibilityStatus.setTextColor(inactiveColor);
+                btnAccessibility.setEnabled(true);
+                btnAccessibility.setText(R.string.perm_accessibility_enable_btn);
             }
         }
 
         if (tvOverlayStatus != null && btnOverlay != null) {
             boolean active = isOverlayPermissionEnabled();
             if (active) {
-                tvOverlayStatus.setText("Enabled");
-                tvOverlayStatus.setTextColor(0xFF10B981);
-                btnOverlay.setEnabled(false);
-                btnOverlay.setText("Permission Allowed");
-            } else {
-                tvOverlayStatus.setText("Disabled");
-                tvOverlayStatus.setTextColor(0xFFEF4444);
+                tvOverlayStatus.setText(R.string.status_enabled);
+                tvOverlayStatus.setTextColor(activeColor);
                 btnOverlay.setEnabled(true);
-                btnOverlay.setText("Allow Overlay Permission");
+                btnOverlay.setText(R.string.perm_manage_btn);
+            } else {
+                tvOverlayStatus.setText(R.string.status_disabled);
+                tvOverlayStatus.setTextColor(inactiveColor);
+                btnOverlay.setEnabled(true);
+                btnOverlay.setText(R.string.perm_overlay_allow_btn);
             }
         }
 
         if (tvBatteryStatus != null && btnBattery != null) {
             boolean active = BatteryOptimizationUtil.isIgnoringBatteryOptimizations(requireContext());
             if (active) {
-                tvBatteryStatus.setText("Exempted");
-                tvBatteryStatus.setTextColor(0xFF10B981);
-                btnBattery.setEnabled(false);
-                btnBattery.setText("Optimization Disabled");
-            } else {
-                tvBatteryStatus.setText("Optimized");
-                tvBatteryStatus.setTextColor(0xFFEF4444);
+                tvBatteryStatus.setText(R.string.status_exempted);
+                tvBatteryStatus.setTextColor(activeColor);
                 btnBattery.setEnabled(true);
-                btnBattery.setText("Request Battery Exemption");
+                btnBattery.setText(R.string.perm_manage_btn);
+            } else {
+                tvBatteryStatus.setText(R.string.status_optimized);
+                tvBatteryStatus.setTextColor(inactiveColor);
+                btnBattery.setEnabled(true);
+                btnBattery.setText(R.string.perm_battery_request_btn);
             }
         }
     }
 
     private boolean isAccessibilityServiceEnabled() {
-        String expectedComponentName = requireContext().getPackageName() + "/" + NavbarAccessibilityService.class.getName();
-        String settingValue = Settings.Secure.getString(
-                requireContext().getContentResolver(),
-                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-        );
-        if (settingValue != null) {
-            String[] services = settingValue.split(":");
-            for (String service : services) {
-                if (service.equalsIgnoreCase(expectedComponentName) || service.contains(NavbarAccessibilityService.class.getSimpleName())) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return KeepAliveReceiver.isAccessibilityServiceEnabled(getContext());
     }
 
     private boolean isOverlayPermissionEnabled() {

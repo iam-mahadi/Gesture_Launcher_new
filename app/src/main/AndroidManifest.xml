@@ -4,7 +4,6 @@
 
     <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- Query block to ensure launcher apps and Google App (Circle to Search) can be discovered on Android 11+ -->
     <queries>
@@ -46,7 +45,6 @@
         <service
             android:name="com.mahadi.gesturelauncher.NavbarAccessibilityService"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout"
             android:exported="true"
             android:label="@string/app_name">
             <intent-filter>

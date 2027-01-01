@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="status_active">#34D399</color>
+    <color name="status_active_bg">#1F34D399</color>
+    <color name="status_active_stroke">#6634D399</color>
+    <color name="status_inactive">#FCA5A5</color>
+</resources>

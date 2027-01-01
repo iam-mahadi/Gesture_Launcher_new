@@ -42,8 +42,11 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_alignParentStart="true"
+                        android:layout_toStartOf="@id/switch_edge_enabled"
+                        android:layout_marginEnd="12dp"
                         android:layout_centerVertical="true"
-                        android:text="EDGE INTERCEPTION"
+                        android:labelFor="@id/switch_edge_enabled"
+                        android:text="@string/section_edge_interception"
                         android:textColor="?attr/colorPrimary"
                         android:textSize="12sp"
                         android:textStyle="bold"
@@ -54,7 +57,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_alignParentEnd="true"
-                        android:layout_centerVertical="true" />
+                        android:layout_centerVertical="true"
+                        android:contentDescription="@string/cd_enable_edge_interception" />
                 </RelativeLayout>
 
                 <!-- Edge Width / Thickness -->
@@ -70,7 +74,8 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Edge Width / Thickness"
+                            android:labelFor="@id/sb_edge_width"
+                            android:text="@string/label_edge_width"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -79,7 +84,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
-                            android:text="2.0%"
+                            android:text="@string/default_percent_decimal"
                             android:textColor="?attr/colorPrimary"
                             android:textStyle="bold"
                             android:textSize="13sp" />
@@ -93,6 +98,7 @@
                         android:valueFrom="1.0"
                         android:valueTo="50.0"
                         android:value="20.0"
+                        android:stepSize="1.0"
                         app:trackHeight="10dp"
                         app:thumbRadius="11dp"
                         app:trackColorActive="?attr/colorPrimary"
@@ -116,7 +122,8 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Vertical Position / Offset"
+                            android:labelFor="@id/sb_edge_vertical_offset"
+                            android:text="@string/label_vertical_offset"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -125,7 +132,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
-                            android:text="0%"
+                            android:text="@string/default_percent_zero"
                             android:textColor="?attr/colorPrimary"
                             android:textStyle="bold"
                             android:textSize="13sp" />
@@ -163,7 +170,8 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Top Corner Inset"
+                            android:labelFor="@id/sb_edge_top_inset"
+                            android:text="@string/label_top_corner_inset"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -172,7 +180,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
-                            android:text="15%"
+                            android:text="@string/default_percent_fifteen"
                             android:textColor="?attr/colorPrimary"
                             android:textStyle="bold"
                             android:textSize="13sp" />
@@ -209,7 +217,8 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Bottom Corner Inset"
+                            android:labelFor="@id/sb_edge_bottom_inset"
+                            android:text="@string/label_bottom_corner_inset"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -218,7 +227,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
-                            android:text="15%"
+                            android:text="@string/default_percent_fifteen"
                             android:textColor="?attr/colorPrimary"
                             android:textStyle="bold"
                             android:textSize="13sp" />
@@ -267,7 +276,7 @@
                     android:id="@+id/tv_edge_routing_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="EDGE GESTURE ROUTING"
+                    android:text="@string/section_edge_gesture_routing"
                     android:textColor="?attr/colorPrimary"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -278,7 +287,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Single Tap"
+                    android:labelFor="@id/spin_edge_single_tap"
+                    android:text="@string/gesture_single_tap"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -295,6 +305,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="none"
+                        android:contentDescription="@string/cd_action_single_tap"
                         android:textColor="?attr/colorOnSurface" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -311,7 +322,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Select package..."
+                        android:text="@string/app_picker_placeholder"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                     <com.google.android.material.button.MaterialButton
@@ -319,7 +330,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         style="@style/Widget.Material3.Button.TonalButton"
-                        android:text="Choose"
+                        android:text="@string/action_choose"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -338,7 +349,7 @@
                         android:layout_weight="1"
                         android:maxLines="2"
                         android:ellipsize="end"
-                        android:text="No command configured"
+                        android:text="@string/no_command_configured"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                     <com.google.android.material.button.MaterialButton
@@ -354,7 +365,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Double Tap"
+                    android:labelFor="@id/spin_edge_double_tap"
+                    android:text="@string/gesture_double_tap"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -371,6 +383,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="none"
+                        android:contentDescription="@string/cd_action_double_tap"
                         android:textColor="?attr/colorOnSurface" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -387,7 +400,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Select package..."
+                        android:text="@string/app_picker_placeholder"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                     <com.google.android.material.button.MaterialButton
@@ -395,7 +408,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         style="@style/Widget.Material3.Button.TonalButton"
-                        android:text="Choose"
+                        android:text="@string/action_choose"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -414,7 +427,7 @@
                         android:layout_weight="1"
                         android:maxLines="2"
                         android:ellipsize="end"
-                        android:text="No command configured"
+                        android:text="@string/no_command_configured"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                     <com.google.android.material.button.MaterialButton
@@ -430,7 +443,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Long Press"
+                    android:labelFor="@id/spin_edge_long_press"
+                    android:text="@string/gesture_long_press"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -447,6 +461,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="none"
+                        android:contentDescription="@string/cd_action_long_press"
                         android:textColor="?attr/colorOnSurface" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -463,7 +478,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Select package..."
+                        android:text="@string/app_picker_placeholder"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                     <com.google.android.material.button.MaterialButton
@@ -471,7 +486,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         style="@style/Widget.Material3.Button.TonalButton"
-                        android:text="Choose"
+                        android:text="@string/action_choose"
                         android:textSize="12sp" />
                 </LinearLayout>
 
@@ -490,7 +505,7 @@
                         android:layout_weight="1"
                         android:maxLines="2"
                         android:ellipsize="end"
-                        android:text="No command configured"
+                        android:text="@string/no_command_configured"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                     <com.google.android.material.button.MaterialButton
@@ -506,7 +521,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Swipe Left"
+                    android:labelFor="@id/spin_edge_swipe_left"
+                    android:text="@string/gesture_swipe_left"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -523,6 +539,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="none"
+                        android:contentDescription="@string/cd_action_swipe_left"
                         android:textColor="?attr/colorOnSurface" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -541,7 +558,7 @@
                         android:layout_weight="1"
                         android:maxLines="2"
                         android:ellipsize="end"
-                        android:text="No command configured"
+                        android:text="@string/no_command_configured"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                     <com.google.android.material.button.MaterialButton
@@ -557,7 +574,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Swipe Right"
+                    android:labelFor="@id/spin_edge_swipe_right"
+                    android:text="@string/gesture_swipe_right"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -574,6 +592,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="none"
+                        android:contentDescription="@string/cd_action_swipe_right"
                         android:textColor="?attr/colorOnSurface" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -592,7 +611,7 @@
                         android:layout_weight="1"
                         android:maxLines="2"
                         android:ellipsize="end"
-                        android:text="No command configured"
+                        android:text="@string/no_command_configured"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                     <com.google.android.material.button.MaterialButton
@@ -608,7 +627,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Swipe Up"
+                    android:labelFor="@id/spin_edge_swipe_up"
+                    android:text="@string/gesture_swipe_up"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -625,6 +645,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="none"
+                        android:contentDescription="@string/cd_action_swipe_up"
                         android:textColor="?attr/colorOnSurface" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -643,7 +664,7 @@
                         android:layout_weight="1"
                         android:maxLines="2"
                         android:ellipsize="end"
-                        android:text="No command configured"
+                        android:text="@string/no_command_configured"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                     <com.google.android.material.button.MaterialButton
@@ -659,7 +680,8 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Swipe Down"
+                    android:labelFor="@id/spin_edge_swipe_down"
+                    android:text="@string/gesture_swipe_down"
                     android:textColor="?attr/colorOnSurface"
                     android:textSize="13sp"
                     android:textStyle="bold"
@@ -675,6 +697,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:inputType="none"
+                        android:contentDescription="@string/cd_action_swipe_down"
                         android:textColor="?attr/colorOnSurface" />
                 </com.google.android.material.textfield.TextInputLayout>
 
@@ -693,7 +716,7 @@
                         android:layout_weight="1"
                         android:maxLines="2"
                         android:ellipsize="end"
-                        android:text="No command configured"
+                        android:text="@string/no_command_configured"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp" />
                     <com.google.android.material.button.MaterialButton
@@ -728,7 +751,7 @@
                     android:id="@+id/tv_edge_timing_title"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="EDGE RECOGNITION TIMINGS"
+                    android:text="@string/section_edge_recognition_timings"
                     android:textColor="?attr/colorPrimary"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -748,7 +771,8 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Single Tap Intercept Guard"
+                            android:labelFor="@id/sb_edge_delay_single_tap"
+                            android:text="@string/label_delay_single_tap"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -757,7 +781,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
-                            android:text="250ms"
+                            android:text="@string/default_delay_single_tap"
                             android:textColor="?attr/colorPrimary"
                             android:textStyle="bold"
                             android:textSize="13sp" />
@@ -771,6 +795,7 @@
                         android:valueFrom="0.0"
                         android:valueTo="350.0"
                         android:value="200.0"
+                        android:stepSize="1.0"
                         app:trackHeight="10dp"
                         app:thumbRadius="11dp"
                         app:trackColorActive="?attr/colorPrimary"
@@ -794,7 +819,8 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Double Tap Intercept Window"
+                            android:labelFor="@id/sb_edge_delay_double_tap_window"
+                            android:text="@string/label_delay_double_tap_window"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -803,7 +829,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
-                            android:text="300ms"
+                            android:text="@string/default_delay_double_tap"
                             android:textColor="?attr/colorPrimary"
                             android:textStyle="bold"
                             android:textSize="13sp" />
@@ -817,6 +843,7 @@
                         android:valueFrom="0.0"
                         android:valueTo="350.0"
                         android:value="150.0"
+                        android:stepSize="1.0"
                         app:trackHeight="10dp"
                         app:thumbRadius="11dp"
                         app:trackColorActive="?attr/colorPrimary"
@@ -839,7 +866,8 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Long Press Hold Threshold"
+                            android:labelFor="@id/sb_edge_delay_long_press"
+                            android:text="@string/label_delay_long_press"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="13sp"
                             android:textStyle="bold" />
@@ -848,7 +876,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_alignParentEnd="true"
-                            android:text="500ms"
+                            android:text="@string/default_delay_long_press"
                             android:textColor="?attr/colorPrimary"
                             android:textStyle="bold"
                             android:textSize="13sp" />
@@ -862,6 +890,7 @@
                         android:valueFrom="0.0"
                         android:valueTo="1300.0"
                         android:value="300.0"
+                        android:stepSize="1.0"
                         app:trackHeight="10dp"
                         app:thumbRadius="11dp"
                         app:trackColorActive="?attr/colorPrimary"

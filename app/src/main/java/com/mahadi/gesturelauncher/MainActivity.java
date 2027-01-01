@@ -1,132 +1,149 @@
 package com.mahadi.gesturelauncher;
 
+import android.animation.ValueAnimator;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.Rect;
+import android.os.Build;
 import android.os.Bundle;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowMetrics;
+import android.view.animation.AlphaAnimation;
+import android.view.animation.Animation;
+import android.widget.Toast;
 
+import androidx.activity.EdgeToEdge;
+import androidx.activity.SystemBarStyle;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.fragment.app.Fragment;
 import androidx.viewpager2.adapter.FragmentStateAdapter;
 import androidx.viewpager2.widget.ViewPager2;
 
-import com.example.R;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String PREFS_NAME = "GestureLauncherPrefs";
+    private static final String PREFS_NAME = PrefsKeys.PREFS_NAME;
 
-    // Zone master status keys
-    public static final String KEY_BOTTOM_ENABLED = "bottom_enabled";
-    public static final String KEY_TOP_ENABLED = "top_enabled";
-    public static final String KEY_LEFT_ENABLED = "left_enabled";
-    public static final String KEY_RIGHT_ENABLED = "right_enabled";
+    // Zone master status keys (delegated to PrefsKeys)
+    public static final String KEY_BOTTOM_ENABLED = PrefsKeys.KEY_BOTTOM_ENABLED;
+    public static final String KEY_TOP_ENABLED = PrefsKeys.KEY_TOP_ENABLED;
+    public static final String KEY_LEFT_ENABLED = PrefsKeys.KEY_LEFT_ENABLED;
+    public static final String KEY_RIGHT_ENABLED = PrefsKeys.KEY_RIGHT_ENABLED;
 
     // Bottom threshold geometry keys
-    public static final String KEY_BOTTOM_THRESHOLD_TOP = "bottom_threshold_top";
-    public static final String KEY_BOTTOM_THRESHOLD_LEFT = "bottom_threshold_left";
-    public static final String KEY_BOTTOM_THRESHOLD_RIGHT = "bottom_threshold_right";
+    public static final String KEY_BOTTOM_THRESHOLD_TOP = PrefsKeys.KEY_BOTTOM_THRESHOLD_TOP;
+    public static final String KEY_BOTTOM_THRESHOLD_LEFT = PrefsKeys.KEY_BOTTOM_THRESHOLD_LEFT;
+    public static final String KEY_BOTTOM_THRESHOLD_RIGHT = PrefsKeys.KEY_BOTTOM_THRESHOLD_RIGHT;
 
     // Top threshold geometry keys
-    public static final String KEY_TOP_THRESHOLD_HEIGHT = "top_threshold_height";
-    public static final String KEY_TOP_THRESHOLD_LEFT = "top_threshold_left";
-    public static final String KEY_TOP_THRESHOLD_RIGHT = "top_threshold_right";
+    public static final String KEY_TOP_THRESHOLD_HEIGHT = PrefsKeys.KEY_TOP_THRESHOLD_HEIGHT;
+    public static final String KEY_TOP_THRESHOLD_LEFT = PrefsKeys.KEY_TOP_THRESHOLD_LEFT;
+    public static final String KEY_TOP_THRESHOLD_RIGHT = PrefsKeys.KEY_TOP_THRESHOLD_RIGHT;
 
     // Left Edge geometry keys
-    public static final String KEY_LEFT_WIDTH = "left_edge_width";
-    public static final String KEY_LEFT_VERTICAL_OFFSET = "left_edge_vertical_offset";
-    public static final String KEY_LEFT_TOP_INSET = "left_edge_top_inset";
-    public static final String KEY_LEFT_BOTTOM_INSET = "left_edge_bottom_inset";
+    public static final String KEY_LEFT_WIDTH = PrefsKeys.KEY_LEFT_WIDTH;
+    public static final String KEY_LEFT_VERTICAL_OFFSET = PrefsKeys.KEY_LEFT_VERTICAL_OFFSET;
+    public static final String KEY_LEFT_TOP_INSET = PrefsKeys.KEY_LEFT_TOP_INSET;
+    public static final String KEY_LEFT_BOTTOM_INSET = PrefsKeys.KEY_LEFT_BOTTOM_INSET;
 
     // Right Edge geometry keys
-    public static final String KEY_RIGHT_WIDTH = "right_edge_width";
-    public static final String KEY_RIGHT_VERTICAL_OFFSET = "right_edge_vertical_offset";
-    public static final String KEY_RIGHT_TOP_INSET = "right_edge_top_inset";
-    public static final String KEY_RIGHT_BOTTOM_INSET = "right_edge_bottom_inset";
+    public static final String KEY_RIGHT_WIDTH = PrefsKeys.KEY_RIGHT_WIDTH;
+    public static final String KEY_RIGHT_VERTICAL_OFFSET = PrefsKeys.KEY_RIGHT_VERTICAL_OFFSET;
+    public static final String KEY_RIGHT_TOP_INSET = PrefsKeys.KEY_RIGHT_TOP_INSET;
+    public static final String KEY_RIGHT_BOTTOM_INSET = PrefsKeys.KEY_RIGHT_BOTTOM_INSET;
 
     // Bottom Delay configurations
-    public static final String KEY_BOTTOM_DELAY_LONG_PRESS = "bottom_delay_long_press";
-    public static final String KEY_BOTTOM_DELAY_SINGLE_TAP = "bottom_delay_single_tap";
-    public static final String KEY_BOTTOM_DELAY_DOUBLE_TAP_WINDOW = "bottom_delay_double_tap_window";
+    public static final String KEY_BOTTOM_DELAY_LONG_PRESS = PrefsKeys.KEY_BOTTOM_DELAY_LONG_PRESS;
+    public static final String KEY_BOTTOM_DELAY_SINGLE_TAP = PrefsKeys.KEY_BOTTOM_DELAY_SINGLE_TAP;
+    public static final String KEY_BOTTOM_DELAY_DOUBLE_TAP_WINDOW = PrefsKeys.KEY_BOTTOM_DELAY_DOUBLE_TAP_WINDOW;
 
     // Top Delay configurations
-    public static final String KEY_TOP_DELAY_LONG_PRESS = "top_delay_long_press";
-    public static final String KEY_TOP_DELAY_SINGLE_TAP = "top_delay_single_tap";
-    public static final String KEY_TOP_DELAY_DOUBLE_TAP_WINDOW = "top_delay_double_tap_window";
+    public static final String KEY_TOP_DELAY_LONG_PRESS = PrefsKeys.KEY_TOP_DELAY_LONG_PRESS;
+    public static final String KEY_TOP_DELAY_SINGLE_TAP = PrefsKeys.KEY_TOP_DELAY_SINGLE_TAP;
+    public static final String KEY_TOP_DELAY_DOUBLE_TAP_WINDOW = PrefsKeys.KEY_TOP_DELAY_DOUBLE_TAP_WINDOW;
 
     // Left Edge Delay configurations
-    public static final String KEY_LEFT_DELAY_LONG_PRESS = "left_delay_long_press";
-    public static final String KEY_LEFT_DELAY_SINGLE_TAP = "left_delay_single_tap";
-    public static final String KEY_LEFT_DELAY_DOUBLE_TAP_WINDOW = "left_delay_double_tap_window";
+    public static final String KEY_LEFT_DELAY_LONG_PRESS = PrefsKeys.KEY_LEFT_DELAY_LONG_PRESS;
+    public static final String KEY_LEFT_DELAY_SINGLE_TAP = PrefsKeys.KEY_LEFT_DELAY_SINGLE_TAP;
+    public static final String KEY_LEFT_DELAY_DOUBLE_TAP_WINDOW = PrefsKeys.KEY_LEFT_DELAY_DOUBLE_TAP_WINDOW;
 
     // Right Edge Delay configurations
-    public static final String KEY_RIGHT_DELAY_LONG_PRESS = "right_delay_long_press";
-    public static final String KEY_RIGHT_DELAY_SINGLE_TAP = "right_delay_single_tap";
-    public static final String KEY_RIGHT_DELAY_DOUBLE_TAP_WINDOW = "right_delay_double_tap_window";
+    public static final String KEY_RIGHT_DELAY_LONG_PRESS = PrefsKeys.KEY_RIGHT_DELAY_LONG_PRESS;
+    public static final String KEY_RIGHT_DELAY_SINGLE_TAP = PrefsKeys.KEY_RIGHT_DELAY_SINGLE_TAP;
+    public static final String KEY_RIGHT_DELAY_DOUBLE_TAP_WINDOW = PrefsKeys.KEY_RIGHT_DELAY_DOUBLE_TAP_WINDOW;
 
     // Bottom Action Keys
-    public static final String KEY_BOTTOM_ACTION_SINGLE_TAP = "bottom_action_single_tap";
-    public static final String KEY_BOTTOM_ACTION_DOUBLE_TAP = "bottom_action_double_tap";
-    public static final String KEY_BOTTOM_ACTION_LONG_PRESS = "bottom_action_long_press";
-    public static final String KEY_BOTTOM_ACTION_SWIPE_LEFT = "bottom_action_swipe_left";
-    public static final String KEY_BOTTOM_ACTION_SWIPE_RIGHT = "bottom_action_swipe_right";
+    public static final String KEY_BOTTOM_ACTION_SINGLE_TAP = PrefsKeys.KEY_BOTTOM_ACTION_SINGLE_TAP;
+    public static final String KEY_BOTTOM_ACTION_DOUBLE_TAP = PrefsKeys.KEY_BOTTOM_ACTION_DOUBLE_TAP;
+    public static final String KEY_BOTTOM_ACTION_LONG_PRESS = PrefsKeys.KEY_BOTTOM_ACTION_LONG_PRESS;
+    public static final String KEY_BOTTOM_ACTION_SWIPE_LEFT = PrefsKeys.KEY_BOTTOM_ACTION_SWIPE_LEFT;
+    public static final String KEY_BOTTOM_ACTION_SWIPE_RIGHT = PrefsKeys.KEY_BOTTOM_ACTION_SWIPE_RIGHT;
 
     // Top Action Keys
-    public static final String KEY_TOP_ACTION_SINGLE_TAP = "top_action_single_tap";
-    public static final String KEY_TOP_ACTION_DOUBLE_TAP = "top_action_double_tap";
-    public static final String KEY_TOP_ACTION_LONG_PRESS = "top_action_long_press";
-    public static final String KEY_TOP_ACTION_SWIPE_LEFT = "top_action_swipe_left";
-    public static final String KEY_TOP_ACTION_SWIPE_RIGHT = "top_action_swipe_right";
+    public static final String KEY_TOP_ACTION_SINGLE_TAP = PrefsKeys.KEY_TOP_ACTION_SINGLE_TAP;
+    public static final String KEY_TOP_ACTION_DOUBLE_TAP = PrefsKeys.KEY_TOP_ACTION_DOUBLE_TAP;
+    public static final String KEY_TOP_ACTION_LONG_PRESS = PrefsKeys.KEY_TOP_ACTION_LONG_PRESS;
+    public static final String KEY_TOP_ACTION_SWIPE_LEFT = PrefsKeys.KEY_TOP_ACTION_SWIPE_LEFT;
+    public static final String KEY_TOP_ACTION_SWIPE_RIGHT = PrefsKeys.KEY_TOP_ACTION_SWIPE_RIGHT;
 
     // Left Edge Action Keys
-    public static final String KEY_LEFT_ACTION_SINGLE_TAP = "left_action_single_tap";
-    public static final String KEY_LEFT_ACTION_DOUBLE_TAP = "left_action_double_tap";
-    public static final String KEY_LEFT_ACTION_LONG_PRESS = "left_action_long_press";
-    public static final String KEY_LEFT_ACTION_SWIPE_LEFT = "left_action_swipe_left";
-    public static final String KEY_LEFT_ACTION_SWIPE_RIGHT = "left_action_swipe_right";
-    public static final String KEY_LEFT_ACTION_SWIPE_UP = "left_action_swipe_up";
-    public static final String KEY_LEFT_ACTION_SWIPE_DOWN = "left_action_swipe_down";
+    public static final String KEY_LEFT_ACTION_SINGLE_TAP = PrefsKeys.KEY_LEFT_ACTION_SINGLE_TAP;
+    public static final String KEY_LEFT_ACTION_DOUBLE_TAP = PrefsKeys.KEY_LEFT_ACTION_DOUBLE_TAP;
+    public static final String KEY_LEFT_ACTION_LONG_PRESS = PrefsKeys.KEY_LEFT_ACTION_LONG_PRESS;
+    public static final String KEY_LEFT_ACTION_SWIPE_LEFT = PrefsKeys.KEY_LEFT_ACTION_SWIPE_LEFT;
+    public static final String KEY_LEFT_ACTION_SWIPE_RIGHT = PrefsKeys.KEY_LEFT_ACTION_SWIPE_RIGHT;
+    public static final String KEY_LEFT_ACTION_SWIPE_UP = PrefsKeys.KEY_LEFT_ACTION_SWIPE_UP;
+    public static final String KEY_LEFT_ACTION_SWIPE_DOWN = PrefsKeys.KEY_LEFT_ACTION_SWIPE_DOWN;
 
     // Right Edge Action Keys
-    public static final String KEY_RIGHT_ACTION_SINGLE_TAP = "right_action_single_tap";
-    public static final String KEY_RIGHT_ACTION_DOUBLE_TAP = "right_action_double_tap";
-    public static final String KEY_RIGHT_ACTION_LONG_PRESS = "right_action_long_press";
-    public static final String KEY_RIGHT_ACTION_SWIPE_LEFT = "right_action_swipe_left";
-    public static final String KEY_RIGHT_ACTION_SWIPE_RIGHT = "right_action_swipe_right";
-    public static final String KEY_RIGHT_ACTION_SWIPE_UP = "right_action_swipe_up";
-    public static final String KEY_RIGHT_ACTION_SWIPE_DOWN = "right_action_swipe_down";
+    public static final String KEY_RIGHT_ACTION_SINGLE_TAP = PrefsKeys.KEY_RIGHT_ACTION_SINGLE_TAP;
+    public static final String KEY_RIGHT_ACTION_DOUBLE_TAP = PrefsKeys.KEY_RIGHT_ACTION_DOUBLE_TAP;
+    public static final String KEY_RIGHT_ACTION_LONG_PRESS = PrefsKeys.KEY_RIGHT_ACTION_LONG_PRESS;
+    public static final String KEY_RIGHT_ACTION_SWIPE_LEFT = PrefsKeys.KEY_RIGHT_ACTION_SWIPE_LEFT;
+    public static final String KEY_RIGHT_ACTION_SWIPE_RIGHT = PrefsKeys.KEY_RIGHT_ACTION_SWIPE_RIGHT;
+    public static final String KEY_RIGHT_ACTION_SWIPE_UP = PrefsKeys.KEY_RIGHT_ACTION_SWIPE_UP;
+    public static final String KEY_RIGHT_ACTION_SWIPE_DOWN = PrefsKeys.KEY_RIGHT_ACTION_SWIPE_DOWN;
 
     // Bottom Target App Package keys
-    public static final String KEY_BOTTOM_PACKAGE_SINGLE_TAP = "bottom_package_single_tap";
-    public static final String KEY_BOTTOM_PACKAGE_DOUBLE_TAP = "bottom_package_double_tap";
-    public static final String KEY_BOTTOM_PACKAGE_LONG_PRESS = "bottom_package_long_press";
+    public static final String KEY_BOTTOM_PACKAGE_SINGLE_TAP = PrefsKeys.KEY_BOTTOM_PACKAGE_SINGLE_TAP;
+    public static final String KEY_BOTTOM_PACKAGE_DOUBLE_TAP = PrefsKeys.KEY_BOTTOM_PACKAGE_DOUBLE_TAP;
+    public static final String KEY_BOTTOM_PACKAGE_LONG_PRESS = PrefsKeys.KEY_BOTTOM_PACKAGE_LONG_PRESS;
 
     // Top Target App Package keys
-    public static final String KEY_TOP_PACKAGE_SINGLE_TAP = "top_package_single_tap";
-    public static final String KEY_TOP_PACKAGE_DOUBLE_TAP = "top_package_double_tap";
-    public static final String KEY_TOP_PACKAGE_LONG_PRESS = "top_package_long_press";
+    public static final String KEY_TOP_PACKAGE_SINGLE_TAP = PrefsKeys.KEY_TOP_PACKAGE_SINGLE_TAP;
+    public static final String KEY_TOP_PACKAGE_DOUBLE_TAP = PrefsKeys.KEY_TOP_PACKAGE_DOUBLE_TAP;
+    public static final String KEY_TOP_PACKAGE_LONG_PRESS = PrefsKeys.KEY_TOP_PACKAGE_LONG_PRESS;
 
     // Left Edge Target App Package keys
-    public static final String KEY_LEFT_PACKAGE_SINGLE_TAP = "left_package_single_tap";
-    public static final String KEY_LEFT_PACKAGE_DOUBLE_TAP = "left_package_double_tap";
-    public static final String KEY_LEFT_PACKAGE_LONG_PRESS = "left_package_long_press";
+    public static final String KEY_LEFT_PACKAGE_SINGLE_TAP = PrefsKeys.KEY_LEFT_PACKAGE_SINGLE_TAP;
+    public static final String KEY_LEFT_PACKAGE_DOUBLE_TAP = PrefsKeys.KEY_LEFT_PACKAGE_DOUBLE_TAP;
+    public static final String KEY_LEFT_PACKAGE_LONG_PRESS = PrefsKeys.KEY_LEFT_PACKAGE_LONG_PRESS;
 
     // Right Edge Target App Package keys
-    public static final String KEY_RIGHT_PACKAGE_SINGLE_TAP = "right_package_single_tap";
-    public static final String KEY_RIGHT_PACKAGE_DOUBLE_TAP = "right_package_double_tap";
-    public static final String KEY_RIGHT_PACKAGE_LONG_PRESS = "right_package_long_press";
+    public static final String KEY_RIGHT_PACKAGE_SINGLE_TAP = PrefsKeys.KEY_RIGHT_PACKAGE_SINGLE_TAP;
+    public static final String KEY_RIGHT_PACKAGE_DOUBLE_TAP = PrefsKeys.KEY_RIGHT_PACKAGE_DOUBLE_TAP;
+    public static final String KEY_RIGHT_PACKAGE_LONG_PRESS = PrefsKeys.KEY_RIGHT_PACKAGE_LONG_PRESS;
 
     // Preview Overlays
     private View topLivePreviewBox;
     private View bottomLivePreviewBox;
     private View leftLivePreviewBox;
     private View rightLivePreviewBox;
+    private View rootLayout;
+    private View headerIcon;
 
     private SharedPreferences sharedPreferences;
 
@@ -145,28 +162,16 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         sharedPreferences = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        boolean autoTheme = sharedPreferences.getBoolean("theme_auto", false);
-        if (autoTheme) {
-            if (AppCompatDelegate.getDefaultNightMode() != AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM) {
-                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM);
-            }
-        } else {
-            boolean isDark = sharedPreferences.getBoolean("dark_theme", true);
-            if (isDark) {
-                if (AppCompatDelegate.getDefaultNightMode() != AppCompatDelegate.MODE_NIGHT_YES) {
-                    AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES);
-                }
-            } else {
-                if (AppCompatDelegate.getDefaultNightMode() != AppCompatDelegate.MODE_NIGHT_NO) {
-                    AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO);
-                }
-            }
-        }
 
-        androidx.activity.EdgeToEdge.enable(this);
+        boolean isLightTheme = !isNightModeActive();
+        SystemBarStyle barStyle = isLightTheme
+                ? SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                : SystemBarStyle.dark(Color.TRANSPARENT);
+        EdgeToEdge.enable(this, barStyle, barStyle);
 
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        updateSystemBarAppearance(isLightTheme);
 
         KeepAliveReceiver.scheduleKeepAlive(this);
         if (!BatteryOptimizationUtil.isIgnoringBatteryOptimizations(this)) {
@@ -178,34 +183,74 @@ public class MainActivity extends AppCompatActivity {
         leftLivePreviewBox = findViewById(R.id.left_live_preview_box);
         rightLivePreviewBox = findViewById(R.id.right_live_preview_box);
 
-        View rootLayout = findViewById(R.id.root_layout);
+        rootLayout = findViewById(R.id.root_layout);
+        View coordinatorLayout = findViewById(R.id.coordinator_layout);
         View headerLayoutContainer = findViewById(R.id.header_layout_container);
         BottomNavigationView bottomNavigation = findViewById(R.id.bottom_navigation);
 
         if (rootLayout != null) {
+            rootLayout.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                if ((right - left) != (oldRight - oldLeft) || (bottom - top) != (oldBottom - oldTop)) {
+                    updateAllPreviews();
+                }
+            });
+        }
+
+        if (bottomNavigation != null) {
+            // Prevent Material's internal inset listener from adding duplicate bottom padding
+            ViewCompat.setOnApplyWindowInsetsListener(bottomNavigation, (bv, bi) -> WindowInsetsCompat.CONSUMED);
+        }
+
+        if (rootLayout != null) {
+            final int headerInitLeft = headerLayoutContainer != null ? headerLayoutContainer.getPaddingLeft() : 0;
+            final int headerInitTop = headerLayoutContainer != null ? headerLayoutContainer.getPaddingTop() : 0;
+            final int headerInitRight = headerLayoutContainer != null ? headerLayoutContainer.getPaddingRight() : 0;
+            final int headerInitBottom = headerLayoutContainer != null ? headerLayoutContainer.getPaddingBottom() : 0;
+
+            final int coordInitLeft = coordinatorLayout != null ? coordinatorLayout.getPaddingLeft() : 0;
+            final int coordInitTop = coordinatorLayout != null ? coordinatorLayout.getPaddingTop() : 0;
+            final int coordInitRight = coordinatorLayout != null ? coordinatorLayout.getPaddingRight() : 0;
+            final int coordInitBottom = coordinatorLayout != null ? coordinatorLayout.getPaddingBottom() : 0;
+
+            final int navInitLeft = bottomNavigation != null ? bottomNavigation.getPaddingLeft() : 0;
+            final int navInitTop = bottomNavigation != null ? bottomNavigation.getPaddingTop() : 0;
+            final int navInitRight = bottomNavigation != null ? bottomNavigation.getPaddingRight() : 0;
+            final int navInitBottom = bottomNavigation != null ? bottomNavigation.getPaddingBottom() : 0;
+
             ViewCompat.setOnApplyWindowInsetsListener(rootLayout, (v, insets) -> {
-                int statusBarTop = insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
-                int navBarBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
+                Insets bars = insets.getInsets(
+                        WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+                );
 
                 if (headerLayoutContainer != null) {
                     headerLayoutContainer.setPadding(
-                            headerLayoutContainer.getPaddingLeft(),
-                            statusBarTop,
-                            headerLayoutContainer.getPaddingRight(),
-                            headerLayoutContainer.getPaddingBottom()
+                            headerInitLeft + bars.left,
+                            headerInitTop + bars.top,
+                            headerInitRight + bars.right,
+                            headerInitBottom
+                    );
+                }
+
+                if (coordinatorLayout != null) {
+                    coordinatorLayout.setPadding(
+                            coordInitLeft + bars.left,
+                            coordInitTop,
+                            coordInitRight + bars.right,
+                            coordInitBottom
                     );
                 }
 
                 if (bottomNavigation != null) {
                     bottomNavigation.setPadding(
-                            bottomNavigation.getPaddingLeft(),
-                            bottomNavigation.getPaddingTop(),
-                            bottomNavigation.getPaddingRight(),
-                            navBarBottom
+                            navInitLeft + bars.left,
+                            navInitTop,
+                            navInitRight + bars.right,
+                            navInitBottom + bars.bottom
                     );
                 }
-                return insets;
+                return WindowInsetsCompat.CONSUMED;
             });
+            ViewCompat.requestApplyInsets(rootLayout);
         }
 
         ViewPager2 viewPager = findViewById(R.id.view_pager);
@@ -214,17 +259,27 @@ public class MainActivity extends AppCompatActivity {
         if (btnSettings != null) {
             btnSettings.setOnClickListener(v -> {
                 android.content.Intent settingsIntent = new android.content.Intent(this, SettingsActivity.class);
-                startActivity(settingsIntent);
+                try {
+                    startActivity(settingsIntent);
+                } catch (ActivityNotFoundException e) {
+                    Toast.makeText(this, R.string.toast_unable_to_open_settings, Toast.LENGTH_SHORT).show();
+                }
             });
         }
 
         com.google.android.material.materialswitch.MaterialSwitch switchMasterEnabled = findViewById(R.id.switch_master_enabled);
         if (switchMasterEnabled != null) {
-            switchMasterEnabled.setChecked(sharedPreferences.getBoolean("master_enabled", true));
+            switchMasterEnabled.setChecked(sharedPreferences.getBoolean(PrefsKeys.KEY_MASTER_ENABLED, true));
             switchMasterEnabled.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                sharedPreferences.edit().putBoolean("master_enabled", isChecked).apply();
+                sharedPreferences.edit().putBoolean(PrefsKeys.KEY_MASTER_ENABLED, isChecked).apply();
 
-                android.content.Intent intent = new android.content.Intent("com.mahadi.gesturelauncher.CONFIG_CHANGED");
+                if (isChecked) {
+                    KeepAliveReceiver.scheduleKeepAlive(this);
+                } else {
+                    KeepAliveReceiver.cancelKeepAlive(this);
+                }
+
+                android.content.Intent intent = new android.content.Intent(PrefsKeys.ACTION_CONFIG_CHANGED);
                 intent.setPackage(getPackageName());
                 sendBroadcast(intent);
 
@@ -232,14 +287,7 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
-        View headerIcon = findViewById(R.id.header_icon);
-        if (headerIcon != null) {
-            android.view.animation.AlphaAnimation anim = new android.view.animation.AlphaAnimation(1.0f, 0.4f);
-            anim.setDuration(1500);
-            anim.setRepeatMode(android.view.animation.Animation.REVERSE);
-            anim.setRepeatCount(android.view.animation.Animation.INFINITE);
-            headerIcon.startAnimation(anim);
-        }
+        headerIcon = findViewById(R.id.header_icon);
 
         viewPager.setAdapter(new ScreenSlidePagerAdapter(this));
         viewPager.setOffscreenPageLimit(3);
@@ -296,11 +344,67 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        updateSystemBarAppearance(!isNightModeActive());
         com.google.android.material.materialswitch.MaterialSwitch switchMasterEnabled = findViewById(R.id.switch_master_enabled);
         if (switchMasterEnabled != null) {
             switchMasterEnabled.setChecked(sharedPreferences.getBoolean("master_enabled", true));
         }
+        startHeaderPulseAnimation();
         updateAllPreviews();
+    }
+
+    @Override
+    protected void onPause() {
+        stopHeaderPulseAnimation();
+        super.onPause();
+    }
+
+    private void startHeaderPulseAnimation() {
+        if (headerIcon == null) return;
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            AlphaAnimation anim = new AlphaAnimation(1.0f, 0.4f);
+            anim.setDuration(1500);
+            anim.setRepeatMode(Animation.REVERSE);
+            anim.setRepeatCount(Animation.INFINITE);
+            headerIcon.startAnimation(anim);
+        } else {
+            headerIcon.clearAnimation();
+            headerIcon.setAlpha(1.0f);
+        }
+    }
+
+    private void stopHeaderPulseAnimation() {
+        if (headerIcon != null) {
+            headerIcon.clearAnimation();
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        updateSystemBarAppearance(!isNightModeActive());
+        if (rootLayout != null) {
+            rootLayout.post(this::updateAllPreviews);
+        } else {
+            updateAllPreviews();
+        }
+    }
+
+    private boolean isNightModeActive() {
+        int defaultMode = AppCompatDelegate.getDefaultNightMode();
+        if (defaultMode == AppCompatDelegate.MODE_NIGHT_YES) {
+            return true;
+        } else if (defaultMode == AppCompatDelegate.MODE_NIGHT_NO) {
+            return false;
+        }
+        int uiMode = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        return uiMode == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private void updateSystemBarAppearance(boolean isLight) {
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        controller.setAppearanceLightStatusBars(isLight);
+        controller.setAppearanceLightNavigationBars(isLight);
     }
 
     public void updateAllPreviews() {
@@ -364,18 +468,56 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private int[] getCurrentWindowBoundsSize() {
+        if (rootLayout != null && rootLayout.getWidth() > 0 && rootLayout.getHeight() > 0) {
+            return new int[]{rootLayout.getWidth(), rootLayout.getHeight()};
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowMetrics metrics = getWindowManager().getCurrentWindowMetrics();
+            Rect bounds = metrics.getBounds();
+            if (bounds.width() > 0 && bounds.height() > 0) {
+                return new int[]{bounds.width(), bounds.height()};
+            }
+        }
+        android.graphics.Point size = new android.graphics.Point();
+        @SuppressWarnings("deprecation")
+        android.view.Display display = getWindowManager().getDefaultDisplay();
+        if (display != null) {
+            getLegacyDisplaySize(display, size);
+            if (size.x > 0 && size.y > 0) {
+                return new int[]{size.x, size.y};
+            }
+        }
+        return new int[]{0, 0};
+    }
+
+    @SuppressWarnings("deprecation")
+    private void getLegacyDisplaySize(android.view.Display display, android.graphics.Point outSize) {
+        display.getSize(outSize);
+    }
+
+    private int dpToPx(float dp) {
+        return Math.max(1, Math.round(TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, dp, getResources().getDisplayMetrics()
+        )));
+    }
+
     private void updateHorizontalPreviewBoxGeometry(View box, int heightProgress, int leftPercent, int rightPercent) {
         if (box == null) return;
-        int screenWidth = getResources().getDisplayMetrics().widthPixels;
-        int screenHeight = getResources().getDisplayMetrics().heightPixels;
+        int[] bounds = getCurrentWindowBoundsSize();
+        int screenWidth = bounds[0];
+        int screenHeight = bounds[1];
+        if (screenWidth <= 0 || screenHeight <= 0) return;
 
         float heightPercent = heightProgress / 10.0f;
-        int calculatedHeight = (int) (screenHeight * (heightPercent / 100.0f));
-        int calculatedLeftMargin = (int) (screenWidth * (leftPercent / 100.0f));
-        int calculatedRightMargin = (int) (screenWidth * (rightPercent / 100.0f));
+        int calculatedHeight = Math.round(screenHeight * (heightPercent / 100.0f));
+        int calculatedLeftMargin = Math.round(screenWidth * (leftPercent / 100.0f));
+        int calculatedRightMargin = Math.round(screenWidth * (rightPercent / 100.0f));
 
-        if (calculatedHeight < 30) {
-            calculatedHeight = 30;
+        // Density-independent minimum so slider steps 1..16 remain visually distinct
+        int minHeightPx = dpToPx(1f);
+        if (calculatedHeight < minHeightPx) {
+            calculatedHeight = minHeightPx;
         }
 
         ViewGroup.LayoutParams params = box.getLayoutParams();
@@ -396,26 +538,31 @@ public class MainActivity extends AppCompatActivity {
             int bottomInsetPercent
     ) {
         if (box == null) return;
-        int screenWidth = getResources().getDisplayMetrics().widthPixels;
-        int screenHeight = getResources().getDisplayMetrics().heightPixels;
+        int[] bounds = getCurrentWindowBoundsSize();
+        int screenWidth = bounds[0];
+        int screenHeight = bounds[1];
+        if (screenWidth <= 0 || screenHeight <= 0) return;
 
         float widthPercent = widthProgress / 10.0f;
-        int calculatedWidth = (int) (screenWidth * (widthPercent / 100.0f));
-        if (calculatedWidth < 18) {
-            calculatedWidth = 18;
+        int calculatedWidth = Math.round(screenWidth * (widthPercent / 100.0f));
+        // Density-independent minimum so slider steps 1..16 remain visually distinct
+        int minWidthPx = dpToPx(1f);
+        if (calculatedWidth < minWidthPx) {
+            calculatedWidth = minWidthPx;
         }
 
-        int baseTop = (int) (screenHeight * (topInsetPercent / 100.0f));
-        int baseBottom = (int) (screenHeight * (1.0f - (bottomInsetPercent / 100.0f)));
+        int baseTop = Math.round(screenHeight * (topInsetPercent / 100.0f));
+        int baseBottom = Math.round(screenHeight * (1.0f - (bottomInsetPercent / 100.0f)));
         int calculatedHeight = baseBottom - baseTop;
-        if (calculatedHeight < 60) {
-            calculatedHeight = 60;
+        int minHeightPx = dpToPx(20f);
+        if (calculatedHeight < minHeightPx) {
+            calculatedHeight = minHeightPx;
         }
         if (calculatedHeight > screenHeight) {
             calculatedHeight = screenHeight;
         }
 
-        int offsetPx = (int) (screenHeight * (verticalOffsetPercent / 100.0f));
+        int offsetPx = Math.round(screenHeight * (verticalOffsetPercent / 100.0f));
         int topMargin = baseTop + offsetPx;
         if (topMargin < 0) topMargin = 0;
         if (topMargin + calculatedHeight > screenHeight) {

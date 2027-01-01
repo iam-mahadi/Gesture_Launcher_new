@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/global_settings_scroll_view"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipToPadding="false"
     android:fillViewport="true"
     android:background="?android:attr/windowBackground">
 
@@ -35,7 +37,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="SYSTEM PERMISSIONS"
+                    android:text="@string/section_system_permissions"
                     android:textColor="?attr/colorPrimary"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -56,18 +58,19 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Accessibility Service"
+                            android:text="@string/perm_accessibility_title"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             android:layout_alignParentStart="true"
-                            android:layout_toStartOf="@id/status_accessibility"/>
+                            android:layout_toStartOf="@id/status_accessibility"
+                            android:layout_marginEnd="12dp"/>
 
                         <TextView
                             android:id="@+id/status_accessibility"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Disabled"
+                            android:text="@string/status_disabled"
                             android:textColor="?attr/colorError"
                             android:textSize="12sp"
                             android:textStyle="bold"
@@ -78,7 +81,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Intercepts edge touch gestures and executes system actions"
+                        android:text="@string/perm_accessibility_desc"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp"
                         android:layout_marginTop="2dp"
@@ -89,7 +92,7 @@
                         style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
-                        android:text="Enable Accessibility Service"
+                        android:text="@string/perm_accessibility_enable_btn"
                         app:cornerRadius="12dp"/>
                 </LinearLayout>
 
@@ -114,18 +117,19 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Draw Over Other Apps"
+                            android:text="@string/perm_overlay_title"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             android:layout_alignParentStart="true"
-                            android:layout_toStartOf="@id/status_overlay"/>
+                            android:layout_toStartOf="@id/status_overlay"
+                            android:layout_marginEnd="12dp"/>
 
                         <TextView
                             android:id="@+id/status_overlay"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Disabled"
+                            android:text="@string/status_disabled"
                             android:textColor="?attr/colorError"
                             android:textSize="12sp"
                             android:textStyle="bold"
@@ -136,7 +140,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Displays active edge touch detection pads and floating notes"
+                        android:text="@string/perm_overlay_desc"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp"
                         android:layout_marginTop="2dp"
@@ -147,7 +151,7 @@
                         style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
-                        android:text="Allow Overlay Permission"
+                        android:text="@string/perm_overlay_allow_btn"
                         app:cornerRadius="12dp"/>
                 </LinearLayout>
 
@@ -217,7 +221,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Privileged shell execution for Additional Runner"
+                        android:text="@string/shizuku_family_desc"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp"
                         android:layout_marginTop="2dp"/>
@@ -246,7 +250,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="BACKGROUND STABILITY"
+                    android:text="@string/section_background_stability"
                     android:textColor="?attr/colorPrimary"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -266,18 +270,19 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Battery Optimization"
+                            android:text="@string/perm_battery_title"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             android:layout_alignParentStart="true"
-                            android:layout_toStartOf="@id/status_battery"/>
+                            android:layout_toStartOf="@id/status_battery"
+                            android:layout_marginEnd="12dp"/>
 
                         <TextView
                             android:id="@+id/status_battery"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Optimized"
+                            android:text="@string/status_optimized"
                             android:textColor="?attr/colorError"
                             android:textSize="12sp"
                             android:textStyle="bold"
@@ -288,7 +293,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Exempt from battery saver to avoid background interruption"
+                        android:text="@string/perm_battery_desc"
                         android:textColor="?attr/colorOnSurfaceVariant"
                         android:textSize="12sp"
                         android:layout_marginTop="2dp"
@@ -299,7 +304,7 @@
                         style="@style/Widget.Material3.Button.TonalButton"
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
-                        android:text="Request Battery Exemption"
+                        android:text="@string/perm_battery_request_btn"
                         app:cornerRadius="12dp"/>
                 </LinearLayout>
 
@@ -325,7 +330,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="THEME APPEARANCE"
+                    android:text="@string/section_theme_appearance"
                     android:textColor="?attr/colorPrimary"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -349,7 +354,8 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Follow System Theme"
+                            android:labelFor="@id/switch_theme_auto"
+                            android:text="@string/theme_follow_system_title"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="15sp"
                             android:textStyle="bold"/>
@@ -357,7 +363,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Match system dark/light mode automatically"
+                            android:text="@string/theme_follow_system_desc"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp"
                             android:layout_marginTop="2dp"/>
@@ -368,7 +374,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_alignParentEnd="true"
-                        android:layout_centerVertical="true" />
+                        android:layout_centerVertical="true"
+                        android:contentDescription="@string/theme_follow_system_title" />
                 </RelativeLayout>
 
                 <!-- Divider -->
@@ -395,7 +402,8 @@
                             android:id="@+id/tv_manual_dark_mode_title"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Dark Mode"
+                            android:labelFor="@id/switch_theme_dark"
+                            android:text="@string/theme_dark_mode_title"
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="15sp"
                             android:textStyle="bold"/>
@@ -404,7 +412,7 @@
                             android:id="@+id/tv_manual_dark_mode_desc"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Toggle dark or light appearance manually"
+                            android:text="@string/theme_dark_mode_desc"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             android:textSize="12sp"
                             android:layout_marginTop="2dp"/>
@@ -415,7 +423,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_alignParentEnd="true"
-                        android:layout_centerVertical="true" />
+                        android:layout_centerVertical="true"
+                        android:contentDescription="@string/theme_dark_mode_title" />
                 </RelativeLayout>
 
             </LinearLayout>

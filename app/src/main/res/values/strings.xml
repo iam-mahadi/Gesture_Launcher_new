@@ -1,14 +1,226 @@
 <resources>
     <string name="app_name">Gesture Launcher</string>
     <string name="accessibility_service_description">Intercepts screen edge touch gestures and executes your configured actions.</string>
+
+    <!-- Navigation & Header -->
+    <string name="nav_bottom_bar">Bottom Bar</string>
+    <string name="nav_top_bar">Top Bar</string>
+    <string name="nav_left_edge">Left Edge</string>
+    <string name="nav_right_edge">Right Edge</string>
+    <string name="cd_settings">Settings</string>
+    <string name="cd_back">Back</string>
+    <string name="settings_title">Engine Settings</string>
+    <string name="master_trigger_title">System Master Trigger</string>
+    <string name="master_trigger_desc">Enable or disable gesture interception</string>
+
+    <!-- Global Settings Sections -->
+    <string name="section_system_permissions">SYSTEM PERMISSIONS</string>
+    <string name="section_background_stability">BACKGROUND STABILITY</string>
+    <string name="section_theme_appearance">THEME APPEARANCE</string>
+
+    <!-- Permissions & Status -->
+    <string name="perm_accessibility_title">Accessibility Service</string>
+    <string name="perm_accessibility_desc">Intercepts edge touch gestures and executes system actions</string>
+    <string name="perm_accessibility_enable_btn">Enable Accessibility Service</string>
+    <string name="perm_manage_btn">Manage</string>
+    <string name="accessibility_disclosure_title">Accessibility Service Disclosure</string>
+    <string name="accessibility_disclosure_message">Gesture Launcher uses the Android AccessibilityService API solely to detect your configured edge touch gestures and trigger global system actions (such as taking a screenshot, locking the screen, or expanding notifications) and to keep overlay hit-zones aligned when windows change.\n\nNo personal or sensitive data is read, collected, stored, or shared off your device. The service cannot read screen content or intercept key presses.\n\nTap \"I Agree / Continue\" to open Accessibility settings, or \"Decline\" to cancel.</string>
+    <string name="accessibility_disclosure_agree">I Agree / Continue</string>
+    <string name="accessibility_disclosure_decline">Decline</string>
+
+    <string name="perm_overlay_title">Draw Over Other Apps</string>
+    <string name="perm_overlay_desc">Displays active edge touch detection pads and floating notes</string>
+    <string name="perm_overlay_allow_btn">Allow Overlay Permission</string>
+    <string name="toast_overlay_already_allowed">Overlay permission allowed already</string>
+
+    <string name="status_enabled">Enabled</string>
+    <string name="status_disabled">Disabled</string>
+
+    <string name="perm_battery_title">Battery Optimization</string>
+    <string name="perm_battery_desc">Exempt from battery saver to avoid background interruption</string>
+    <string name="perm_battery_request_btn">Request Battery Exemption</string>
+    <string name="status_exempted">Exempted</string>
+    <string name="status_optimized">Optimized</string>
+    <string name="toast_unable_to_open_settings">Unable to open settings on this device</string>
+
+    <!-- Battery Optimization Dialog -->
+    <string name="battery_dialog_title">Background Keep-Alive</string>
+    <string name="battery_dialog_message">Gesture Launcher requires exemption from Battery Optimizations to prevent the OS from sleeping/killing the gesture sensing engine over time (especially after hours of inactivity).</string>
+    <string name="battery_dialog_positive">Configure Exemption</string>
+    <string name="battery_dialog_negative">Maybe Later</string>
+
+    <!-- Theme Settings -->
+    <string name="theme_follow_system_title">Follow System Theme</string>
+    <string name="theme_follow_system_desc">Match system dark/light mode automatically</string>
+    <string name="theme_dark_mode_title">Dark Mode</string>
+    <string name="theme_dark_mode_desc">Toggle dark or light appearance manually</string>
+
+    <!-- Shizuku Family & Additional Runner -->
     <string name="shizuku_family_title">Shizuku Family</string>
     <string name="shizuku_family_desc">Privileged shell execution for Additional Runner commands.</string>
     <string name="shizuku_permission_granted">Permission Granted</string>
+    <string name="shizuku_permission_denied">Shizuku permission denied</string>
     <string name="shizuku_permission_not_granted">Tap to Request</string>
+    <string name="shizuku_unable_to_request">Unable to request permission</string>
+    <string name="toast_shizuku_error_format">Shizuku: %1$s</string>
     <string name="additional_runner_dialog_title">Additional Runner Command</string>
+    <string name="additional_runner_dialog_title_format">%1$s • %2$s</string>
     <string name="additional_runner_dialog_hint">Enter shell command(s) to execute via Shizuku</string>
     <string name="additional_runner_dialog_helper">Commands run in the background via sh -c with Shizuku permission.</string>
+    <string name="additional_runner_warning">Warning: Commands execute with privileged shell (sh -c) access. Only run commands you trust and understand.</string>
+    <string name="toast_runner_command_saved">Command saved</string>
+    <string name="toast_runner_command_cleared">Command cleared</string>
+    <string name="toast_runner_test_started">Running test command…</string>
+    <string name="toast_runner_test_success">Test command succeeded</string>
+    <string name="toast_runner_no_command">No Additional Runner command set for this gesture</string>
+    <string name="toast_runner_service_not_running">Shizuku service is not running</string>
+    <string name="toast_runner_permission_required">Shizuku permission required. Open Settings -&gt; Shizuku Family.</string>
+    <string name="toast_runner_shizuku_unavailable">Shizuku unavailable: %1$s</string>
+    <string name="toast_runner_error">Runner error: %1$s</string>
+    <string name="toast_runner_command_failed">Command failed: %1$s</string>
     <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_clear">Clear</string>
+    <string name="action_test">Test</string>
     <string name="edit_command">Edit Command</string>
+    <string name="no_command_configured">No command configured</string>
+
+    <!-- Quick Note Floating Popup -->
+    <string name="quick_note_title">Quick Note</string>
+    <string name="cd_minimize_note">Minimize Note</string>
+    <string name="cd_close_note">Close Note</string>
+    <string name="cd_expand_note">Expand Quick Note</string>
+    <string name="note_select_all">Select All</string>
+    <string name="note_copy">Copy</string>
+    <string name="note_cut">Cut</string>
+    <string name="note_paste">Paste</string>
+    <string name="note_clear_all">Clear All</string>
+    <string name="note_hint">Type something to auto-save...</string>
+    <string name="note_clip_label">quick_note</string>
+    <string name="toast_note_copied">Copied to clipboard</string>
+    <string name="toast_note_cut">Cut to clipboard</string>
+    <string name="toast_note_cut_all">Cut entire note</string>
+    <string name="toast_note_pasted">Pasted</string>
+    <string name="toast_clipboard_empty">Clipboard is empty</string>
+    <string name="toast_note_cleared">Note cleared</string>
+
+    <!-- Zone Section Titles -->
+    <string name="section_bar_interception">BAR INTERCEPTION</string>
+    <string name="section_bottom_bar_interception">BOTTOM BAR INTERCEPTION</string>
+    <string name="section_bottom_gesture_routing">BOTTOM GESTURE ROUTING</string>
+    <string name="section_bottom_recognition_timings">BOTTOM RECOGNITION TIMINGS</string>
+    <string name="section_top_bar_interception">TOP BAR INTERCEPTION</string>
+    <string name="section_top_gesture_routing">TOP GESTURE ROUTING</string>
+    <string name="section_top_recognition_timings">TOP RECOGNITION TIMINGS</string>
+    <string name="section_edge_interception">EDGE INTERCEPTION</string>
+    <string name="section_edge_gesture_routing">EDGE GESTURE ROUTING</string>
+    <string name="section_edge_recognition_timings">EDGE RECOGNITION TIMINGS</string>
+    <string name="section_gesture_routing">GESTURE ROUTING</string>
+    <string name="section_recognition_timings">RECOGNITION TIMINGS</string>
+    <string name="zone_interception_title_format">%1$s INTERCEPTION</string>
+    <string name="zone_routing_title_format">%1$s GESTURE ROUTING</string>
+    <string name="zone_timings_title_format">%1$s RECOGNITION TIMINGS</string>
+
+    <!-- Zone Content Descriptions -->
+    <string name="cd_enable_bar_interception">Enable bar interception</string>
+    <string name="cd_enable_bottom_bar_interception">Enable bottom bar interception</string>
+    <string name="cd_enable_top_bar_interception">Enable top bar interception</string>
+    <string name="cd_enable_edge_interception">Enable edge interception</string>
+    <string name="cd_enable_zone_interception_format">Enable %1$s interception</string>
+
+    <!-- Geometry Labels & Defaults -->
+    <string name="label_active_height_zone">Active Height Zone</string>
+    <string name="label_left_inset_margin">Left Inset Margin</string>
+    <string name="label_right_inset_margin">Right Inset Margin</string>
+    <string name="label_edge_width">Edge Width / Thickness</string>
+    <string name="label_vertical_offset">Vertical Position / Offset</string>
+    <string name="label_top_corner_inset">Top Corner Inset</string>
+    <string name="label_bottom_corner_inset">Bottom Corner Inset</string>
+
+    <string name="default_percent_decimal" formatted="false">2.0%</string>
+    <string name="default_percent_zero" formatted="false">0%</string>
+    <string name="default_percent_fifteen" formatted="false">15%</string>
+    <string name="default_delay_single_tap">250ms</string>
+    <string name="default_delay_double_tap">300ms</string>
+    <string name="default_delay_long_press">500ms</string>
+
+    <string name="format_delay_ms">%1$dms</string>
+    <string name="format_percent_int">%1$d%%</string>
+    <string name="format_percent_signed_int">+%1$d%%</string>
+    <string name="format_percent_decimal">%1$.1f%%</string>
+
+    <!-- Gestures & Dropdowns -->
+    <string name="gesture_single_tap">Single Tap</string>
+    <string name="gesture_double_tap">Double Tap</string>
+    <string name="gesture_long_press">Long Press</string>
+    <string name="gesture_swipe_left">Swipe Left</string>
+    <string name="gesture_swipe_right">Swipe Right</string>
+    <string name="gesture_swipe_up">Swipe Up</string>
+    <string name="gesture_swipe_down">Swipe Down</string>
+
+    <string name="cd_action_single_tap">Single Tap action</string>
+    <string name="cd_action_double_tap">Double Tap action</string>
+    <string name="cd_action_long_press">Long Press action</string>
+    <string name="cd_action_swipe_left">Swipe Left action</string>
+    <string name="cd_action_swipe_right">Swipe Right action</string>
+    <string name="cd_action_swipe_up">Swipe Up action</string>
+    <string name="cd_action_swipe_down">Swipe Down action</string>
+
+    <string name="zone_gesture_label_format">%1$s • %2$s</string>
+
+    <!-- Timing Labels -->
+    <string name="label_delay_single_tap">Single Tap Intercept Guard</string>
+    <string name="label_delay_double_tap_window">Double Tap Intercept Window</string>
+    <string name="label_delay_long_press">Long Press Hold Threshold</string>
+
+    <!-- App Picker -->
+    <string name="app_picker_placeholder">Select package...</string>
+    <string name="action_choose">Choose</string>
+    <string name="app_picker_dialog_title">Choose Application Target</string>
+    <string name="app_picker_search_hint">Search apps or packages...</string>
+    <string name="app_picker_empty">No matching apps found</string>
+    <string name="app_label_fallback_format">App: %1$s</string>
+    <string name="app_label_with_package_format">%1$s\n(%2$s)</string>
+    <string name="toast_app_assigned">Assigned: %1$s</string>
+    <string name="toast_runner_timed_out">Command timed out after 15 seconds</string>
+
+    <!-- Action Display Names (must stay aligned with actionValues order) -->
+    <string-array name="gesture_actions_display">
+        <item>None (Disabled)</item>
+        <item>Launch App</item>
+        <item>Take Screenshot</item>
+        <item>Expand Notifications</item>
+        <item>Lock Screen</item>
+        <item>Increase Volume</item>
+        <item>Decrease Volume</item>
+        <item>Increase Brightness</item>
+        <item>Decrease Brightness</item>
+        <item>Toggle Auto-Rotation</item>
+        <item>Quick Note Pop-up</item>
+        <item>Circle to Search</item>
+        <item>Additional Runner</item>
+    </string-array>
+
+    <!-- Permissions & Circle to Search Toasts -->
+    <string name="toast_cts_google_required">Google app is required for Circle to Search</string>
+    <string name="toast_cts_set_default_assistant">Set Google as Default Digital Assistant for Circle to Search</string>
+    <string name="toast_cts_start_failed">Circle to Search could not start on this device</string>
+    <string name="toast_write_settings_brightness">Please grant System Write Settings permission to adjust brightness.</string>
+    <string name="toast_write_settings_rotation">Please grant System Write Settings permission to toggle auto-rotation.</string>
+
+    <!-- Accessibility Service Toasts -->
+    <string name="toast_screenshot_requires_pie">Screenshot requires Android 9 Pie or higher</string>
+    <string name="toast_lock_screen_requires_pie">Lock Screen requires Android 9 Pie or higher</string>
+    <string name="toast_target_app_not_configured">Target application was not configured</string>
+    <string name="toast_launch_intent_not_found">Launch intent not found for: %1$s</string>
+    <string name="toast_generic_error">Error: %1$s</string>
+    <string name="toast_write_settings_brightness_skipped">Write settings permission missing - brightness action skipped</string>
+    <string name="toast_auto_rotate_activated">Auto-Rotate Activated</string>
+    <string name="toast_rotation_locked">Rotation Locked</string>
+    <string name="toast_error_toggling_rotation">Error toggling rotation: %1$s</string>
+    <string name="toast_write_settings_rotation_skipped">Write settings permission missing - Rotation toggle skipped</string>
+    <string name="toast_overlay_quick_notes">Enable Overlay Permission to write Quick Notes</string>
+    <string name="toast_overlay_required">Overlay Permission required!</string>
+    <string name="toast_popup_inflate_failed">Failed to inflate popup: %1$s</string>
+    <string name="toast_window_insertion_failed">WindowManager insertion failed: %1$s</string>
 </resources>

@@ -17,11 +17,11 @@
 
         <androidx.appcompat.widget.AppCompatImageButton
             android:id="@+id/btn_settings_back"
-            android:layout_width="44dp"
-            android:layout_height="44dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:src="@drawable/ic_back_arrow"
-            android:contentDescription="Back"
+            android:contentDescription="@string/cd_back"
             app:tint="?attr/colorPrimary"
             android:layout_alignParentStart="true"
             android:layout_centerVertical="true" />
@@ -29,8 +29,8 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Engine Settings"
-            android:textColor="?android:attr/textColorPrimary"
+            android:text="@string/settings_title"
+            android:textColor="?attr/colorOnSurface"
             android:textSize="20sp"
             android:textStyle="bold"
             android:layout_toEndOf="@id/btn_settings_back"
