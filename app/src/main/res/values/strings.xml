@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">Gesture Launcher</string>
+    <string name="accessibility_service_description">Intercepts screen edge touch gestures and executes your configured actions.</string>
+    <string name="shizuku_family_title">Shizuku Family</string>
+    <string name="shizuku_family_desc">Privileged shell execution for Additional Runner commands.</string>
+    <string name="shizuku_permission_granted">Permission Granted</string>
+    <string name="shizuku_permission_not_granted">Tap to Request</string>
+    <string name="additional_runner_dialog_title">Additional Runner Command</string>
+    <string name="additional_runner_dialog_hint">Enter shell command(s) to execute via Shizuku</string>
+    <string name="additional_runner_dialog_helper">Commands run in the background via sh -c with Shizuku permission.</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="edit_command">Edit Command</string>
+</resources>

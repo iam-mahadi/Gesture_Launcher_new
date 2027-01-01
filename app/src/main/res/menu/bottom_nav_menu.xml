@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_bottom_bar"
+        android:icon="@drawable/ic_zone_bottom"
+        android:title="Bottom Bar" />
+    <item
+        android:id="@+id/nav_top_bar"
+        android:icon="@drawable/ic_zone_top"
+        android:title="Top Bar" />
+    <item
+        android:id="@+id/nav_left_edge"
+        android:icon="@drawable/ic_zone_left"
+        android:title="Left Edge" />
+    <item
+        android:id="@+id/nav_right_edge"
+        android:icon="@drawable/ic_zone_right"
+        android:title="Right Edge" />
+</menu>
